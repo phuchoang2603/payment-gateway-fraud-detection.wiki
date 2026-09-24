@@ -1,23 +1,23 @@
-**[Home](Home)**
+[Home](Home)
 
-**Design and delivery**
+**Design**
 
-- [Architecture](Architecture)
-- [Roadmap](Roadmap)
+*   [Architecture](payment-gateway)
+*   [Roadmap](roadmap)
 
 **Development**
 
-- [Local setup](Local-development)
-- [Service conventions](Service-conventions)
-- [Verification and evidence](Verification)
+*   [Setup](local-setup)
+*   [Conventions](service-conventions)
+*   [Verification](verification)
 
 **Operations**
 
-- [Deployment](Deployment)
-- [CI and release](CI-and-release)
-- [Observability](Observability)
+*   [Deployment](gitops)
+*   [CI and release](ci)
+*   [Observability](shared-observability)
 
 **Research**
 
-- [Background](Research-background)
-- [Historical experiments](Historical-experiments)
+*   [Background](ccfd-background)
+*   [Experiments](ccfd-experiements-report)
