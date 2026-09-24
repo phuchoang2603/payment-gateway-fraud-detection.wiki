@@ -1,24 +1,24 @@
 # Payment Gateway and Real-Time Fraud Detection
 
-Architecture, delivery plans, development guides and verification evidence. Edit these pages in the repository's `docs/` folder; changes publish to the wiki from `main`.
+Architecture, deployment and coursework evidence. Edit these pages in the repository's `docs/` folder; changes publish to the wiki from `main`. Contributor instructions live in the repository's [CONTRIBUTING.md](https://github.com/phuchoang2603/realtime-credit-card-fraud-detection/blob/main/CONTRIBUTING.md).
 
-## Design and delivery
+## Architecture
 
-*   [Gateway architecture](payment-gateway)
+*   [Gateway overview](payment-gateway)
+*   [Payment flows](payment-flows)
+*   [Data and ML flows](data-ml-flows)
+*   [Service conventions](service-conventions)
 *   [Implementation roadmap](roadmap)
 *   [Delivery board](https://github.com/users/phuchoang2603/projects/3)
 
-## Development
+## Deployment
 
-*   [Local setup](local-setup)
-*   [Service conventions](service-conventions)
-*   [Verification and evidence](verification)
+*   [GitOps and runtime configuration](gitops)
+*   [Shared observability](shared-observability)
 
-## Operations
+## Verification
 
-*   [Deployment](gitops)
-*   [CI and release](ci)
-*   [Observability](shared-observability)
+*   [Evidence and limitations](evidence)
 
 ## Research
 

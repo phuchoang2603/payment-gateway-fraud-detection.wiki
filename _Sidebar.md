@@ -1,21 +1,21 @@
 [Home](Home)
 
-**Design**
+**Architecture**
 
-*   [Architecture](payment-gateway)
+*   [Overview](payment-gateway)
+*   [Payment flows](payment-flows)
+*   [Data and ML flows](data-ml-flows)
+*   [Service conventions](service-conventions)
 *   [Roadmap](roadmap)
 
-**Development**
+**Deployment**
 
-*   [Setup](local-setup)
-*   [Conventions](service-conventions)
-*   [Verification](verification)
-
-**Operations**
-
-*   [Deployment](gitops)
-*   [CI and release](ci)
+*   [GitOps](gitops)
 *   [Observability](shared-observability)
+
+**Verification**
+
+*   [Evidence](evidence)
 
 **Research**
 
