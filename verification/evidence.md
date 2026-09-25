@@ -1,6 +1,6 @@
 # Verification evidence
 
-Current verification scope for the fraud service and Go edge, with the honest record of superseded gates. Commands for running checks are in [CONTRIBUTING](https://github.com/phuchoang2603/realtime-credit-card-fraud-detection/blob/b8a3e1ddf53fa8a9fe2122cdb2226154bbf4a346/CONTRIBUTING.md); the coursework rubric mapping is in the [roadmap](roadmap).
+Current verification scope for the fraud service and Go edge, with the honest record of superseded gates. Commands for running checks are in [CONTRIBUTING](https://github.com/phuchoang2603/realtime-credit-card-fraud-detection/blob/43929ac4e467d51b1308606f66df0eeb89970a98/CONTRIBUTING.md); the coursework rubric mapping is in the [roadmap](roadmap).
 
 ## Current tests
 
