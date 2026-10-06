@@ -1,6 +1,6 @@
 # Service conventions
 
-Each service is an independently buildable and deployable unit that owns its runtime, contracts and dependencies. Runtime behavior (liveness/readiness, bounded lifecycle, safe errors, operational identity, edge translation) is specified in [`openspec/specs/service-conventions`](https://github.com/phuchoang2603/realtime-credit-card-fraud-detection/blob/9d45c3653d4f4b37353a603c208626d041e367bc/openspec/specs/service-conventions/spec.md); this page records layout, dependency direction and ownership. The [refurbished marketplace](https://github.com/phuchoang2603/refurbished-marketplace/blob/main/docs/architecture.md) is the reference for composition roots, Go modules, versioned contracts and small shared runtime helpers.
+Each service is an independently buildable and deployable unit that owns its runtime, contracts and dependencies. Runtime behavior (liveness/readiness, bounded lifecycle, safe errors, operational identity, edge translation) is specified in [`openspec/specs/service-conventions`](https://github.com/phuchoang2603/realtime-credit-card-fraud-detection/blob/4aae970ee512eb69072e3159a68831a3ac8cc0b2/openspec/specs/service-conventions/spec.md); this page records layout, dependency direction and ownership. The [refurbished marketplace](https://github.com/phuchoang2603/refurbished-marketplace/blob/main/docs/architecture.md) is the reference for composition roots, Go modules, versioned contracts and small shared runtime helpers.
 
 ## Layout
 
@@ -47,6 +47,6 @@ The versioned protobufs in `contracts/` are the shared wire contracts. Extract t
 
 ## Images and reference material
 
-The edge image is built from its own module with `GOWORK=off` using the reusable [`infra/docker/go-service.Dockerfile`](https://github.com/phuchoang2603/realtime-credit-card-fraud-detection/blob/9d45c3653d4f4b37353a603c208626d041e367bc/infra/docker/go-service.Dockerfile); the fraud image keeps its `src/fraud-service` context. Two explicit image jobs share one workflow (see [CONTRIBUTING](https://github.com/phuchoang2603/realtime-credit-card-fraud-detection/blob/9d45c3653d4f4b37353a603c208626d041e367bc/CONTRIBUTING.md)).
+The edge image is built from its own module with `GOWORK=off` using the reusable [`infra/docker/go-service.Dockerfile`](https://github.com/phuchoang2603/realtime-credit-card-fraud-detection/blob/4aae970ee512eb69072e3159a68831a3ac8cc0b2/infra/docker/go-service.Dockerfile); the fraud image keeps its `src/fraud-service` context. Two explicit image jobs share one workflow (see [CONTRIBUTING](https://github.com/phuchoang2603/realtime-credit-card-fraud-detection/blob/4aae970ee512eb69072e3159a68831a3ac8cc0b2/CONTRIBUTING.md)).
 
 In the marketplace, `services/orders/cmd/orders/main.go` demonstrates a composition root, `shared/runtime/http.go` bounded HTTP shutdown, `shared/err/grpcerr/map.go` transport error mapping and `docs/development/code-generation.md` workspace/module conventions. This repository adopts those patterns selectively and keeps gateway domain ownership separate.
