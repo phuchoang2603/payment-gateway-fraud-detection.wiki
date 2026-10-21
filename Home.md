@@ -11,6 +11,10 @@ Architecture, deployment and coursework evidence. Edit these pages in the reposi
 *   [Implementation roadmap](roadmap)
 *   [Delivery board](https://github.com/users/phuchoang2603/projects/3)
 
+## Data products
+
+*   [Historical synthetic payments](historical-payments)
+
 ## Deployment
 
 *   [GitOps and runtime configuration](gitops)

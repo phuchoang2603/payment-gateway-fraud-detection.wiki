@@ -8,6 +8,10 @@
 *   [Service conventions](service-conventions)
 *   [Roadmap](roadmap)
 
+**Data products**
+
+*   [Historical synthetic payments](historical-payments)
+
 **Deployment**
 
 *   [GitOps](gitops)
