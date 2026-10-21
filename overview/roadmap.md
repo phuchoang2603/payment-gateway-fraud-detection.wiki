@@ -1,17 +1,18 @@
 # Implementation roadmap
 
-Build the minimum payment gateway slice, establish its reproducible data platform, then add online features, training, serving and drift monitoring. The [architecture overview](payment-gateway), [payment flows](payment-flows) and [data and ML flows](data-ml-flows) define service ownership and flows.
+Build the minimum payment gateway slice, establish its reproducible data platform, then add online features, training, serving and drift monitoring. The [platform architecture](architecture), [payment flows](payment-flows) and [data pipeline](data-pipeline)/[ML pipeline](ml-pipeline) architectures define service ownership and flows.
 
 *   [Planned data-platform direction](#planned-data-platform-direction)
 *   [Data-platform baseline (mini-coursework)](#data-platform-baseline)
 *   [ML extension (final coursework)](#ml-extension)
 *   [Fraud investigation agent](#fraud-investigation-agent)
 *   [Baseline handoff](#mini-to-final-handoff)
+*   [Deferred decisions and limits](#deferred-decisions-and-limits)
 *   [Acceptance and evidence](#acceptance-and-evidence)
 
-The tables describe planned capabilities and required proof for the gateway rework. All acceptance starts as **Planned**. Link new workload-specific results only after execution against the implementation under review; the [verification acceptance guide](evidence) defines the evidence to collect.
+The tables describe planned capabilities and required proof for the gateway rework. All acceptance starts as **Planned**.
 
-The adopted [reference gateway alignment](payment-gateway#reference-payment-gateway-alignment) preserves event-sourced payment authority and durable database idempotency. The first slice includes an isolated vault simulator and a disposable Redis cache for completed-attempt results. Then prove a synthetic ISO 8583 bank exchange with a versioned profile and byte-level/recovery evidence. Separately introduce VND and issuer-authentication contracts from the [Vietnam policy research](vietnam-payment-policy), then authorization/capture, journal and refunds. Add merchant-based Payments database sharding later, with directory routing, writer fencing, migration/rollback and per-shard CDC evidence. Automated reconciliation and bank settlement files are outside scope; keep status-based recovery. These are plans, not changes to current `payments.v1` or `fraud.v2` semantics. [Functional and non-functional requirements](payment-gateway#functional-requirements) define delivery stages and acceptance goals.
+The adopted [gateway design](architecture#gateway-design) preserves event-sourced payment authority and durable database idempotency. The first slice includes an isolated vault simulator and a disposable Redis cache for completed-attempt results. Then prove a synthetic ISO 8583 bank exchange with a versioned profile and byte-level/recovery evidence. Separately introduce VND and issuer-authentication contracts from the [Vietnam policy research](vietnam-payment-policy), then authorization/capture, journal and refunds. Add merchant-based Payments database sharding later, with directory routing, writer fencing, migration/rollback and per-shard CDC evidence. Automated reconciliation and bank settlement files are outside scope; keep status-based recovery. These are plans, not changes to current `payments.v1` or `fraud.v2` semantics. [Requirements](requirements) define delivery stages and acceptance goals.
 
 ## Planned data-platform direction
 
@@ -89,12 +90,6 @@ Use Notebook v1 for the reproducible training baseline, then package the same pi
 | Novel idea: event-sourced recovery | Operation-status recovery and replay invariant checks | Inject lost responses and crashes; prove one recorded effect, safe pending outcomes and unchanged totals on replay/repeated recovery. | Planned |
 | Novel idea: feature replay and offline/online parity  | Extension of mini deterministic replay proof to both stores and serving                              | Versioned reproducible histories, equal feature outputs, late/duplicate/restart tests and freshness handling; retain earlier mini evidence.                                                                                                                                                                                                                                             | Planned                                                                                              |
 
-## Fraud investigation agent
-
-Plan one internal, read-only fraud investigation agent after authoritative payment histories, recorded fraud decisions and versioned features are available. For a scoped attempt, it assembles the recorded timeline and decision-time evidence, then retrieves versioned investigation procedures to produce a cited analyst summary. Later labels may inform a retrospective investigation but must not be presented as information available to the original decision. The agent cannot change risk decisions, retry payments, issue refunds or promote models; private customer and merchant data remains access-controlled. Reuse the existing service APIs and ClickStack telemetry rather than adding a second payment authority or observability stack.
-
-This is a deliberate single-agent scope, not a claim to fulfill rubric rows calling for two agents, a coordinator and an A2A gateway. Revisit those rows only if the coursework requires literal coverage or a distinct second use case emerges; document the gap rather than counting tools as agents. Design its tools, retrieval corpus, authorization and evaluations in a separate OpenSpec change before implementation.
-
 ## Mini-to-final handoff
 
 | Accepted mini asset                                                     | Final extension                                        | Regression expectation                                                                                 |
@@ -110,9 +105,17 @@ Baseline acceptance must preserve a source commit/release; data, event, schema a
 
 Notebook/training acceptance depends on that accepted baseline. Exploratory work may overlap, but final acceptance must reference the baseline and rerun its regressions. Shared capabilities link back to their mini evidence rather than creating disconnected replacement pipelines.
 
+## Deferred decisions and limits
+
+*   Versioned payment events and fraud RPC schemas exist under [`contracts/`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e4857f2ae4e3b06e6ea39967ebb1541e7378b47/contracts). Remaining identity and checkout APIs belong to the minimum gateway implementation.
+*   Synthetic processing comes first. Real card custody, live processor connectivity, wallets, seller payouts, FX and PCI certification are outside this baseline.
+*   Availability and fraud quality require measured evidence. There is no five-nines or real-world model-quality claim.
+*   Fraud is internal-only gRPC on port 8000 with named health probes; the chart creates no public ingress. The Go edge owns HTTP/JSON translation. Gateway exposure and routing policy remain with routing, service access and secrets.
+*   Model traffic experiments record the authoritative model per decision. Shadow inference cannot execute payment effects. Application canary delivery is related but does not itself prove model A/B evaluation.
+
 ## Acceptance and evidence
 
-*   Record the implementation revision, artifact/data versions, environment/resources, commands, expected and observed results, and failure/retry cases. Follow the [verification acceptance guide](evidence) and keep new results under `docs/verification/`, with explained images alongside them and links to available machine-readable reports.
+*   Record the implementation revision, artifact/data versions, environment/resources, commands, expected and observed results, and failure/retry cases. Keep new results alongside their workload docs, with explained images and links to available machine-readable reports.
 *   Retain unoptimized measurements, fixed inputs and resource settings for comparisons. Measure improvements and runtime acceptance on the new implementation.
 *   Document deployable units, external boundaries and numbered data flows; schemas across all zones, naming, SCD2 and feature timestamps; module/function responsibilities; and five implemented ML classes with their interfaces and collaborators.
 *   CI/CD requires tests, builds and automatic deployment for every listed workload, even when templates are shared. Go gateway services and contract compatibility are additional CI/CD obligations. Image builds run in CI; secrets stay outside code.

@@ -2,27 +2,32 @@
 
 Gateway architecture, deployment configuration and implementation plans. Edit these pages in the repository's `docs/` folder; changes publish to the wiki from `main`. Contributor instructions live in the repository's [CONTRIBUTING.md](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/main/CONTRIBUTING.md).
 
-## Architecture
+## Overview
 
-*   [Gateway overview](payment-gateway)
-*   [Functional requirements](payment-gateway#functional-requirements) and [non-functional targets](payment-gateway#non-functional-requirements)
-*   [Payment flows](payment-flows)
-*   [Data and ML flows](data-ml-flows)
-*   [Service conventions](service-conventions)
+*   [Platform architecture](architecture)
+*   [Requirements](requirements)
 *   [Implementation roadmap](roadmap)
 
-## Data products
+## Payment gateway
 
-*   [Historical synthetic payments](historical-payments)
+*   [Gateway design](architecture)
+*   [Payment flows](payment-flows)
+*   [Service conventions](service-conventions)
+
+## Data and ML
+
+*   [Data pipeline architecture](data-pipeline)
+*   [ML pipeline architecture](ml-pipeline)
+*   [Data products](data-products)
+
+## RAG
+
+*   [Fraud investigation architecture](fraud-investigation)
 
 ## Deployment
 
 *   [GitOps and runtime configuration](gitops)
 *   [Shared observability](shared-observability)
-
-## Verification
-
-*   [Verification acceptance](evidence)
 
 ## Research
 

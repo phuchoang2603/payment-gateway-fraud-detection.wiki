@@ -1,27 +1,31 @@
 [Home](Home)
 
-**Architecture**
+**Overview**
 
-*   [Overview](payment-gateway)
-*   [Functional requirements](payment-gateway#functional-requirements)
-*   [Non-functional targets](payment-gateway#non-functional-requirements)
-*   [Payment flows](payment-flows)
-*   [Data and ML flows](data-ml-flows)
-*   [Service conventions](service-conventions)
+*   [Platform architecture](architecture)
+*   [Requirements](requirements)
 *   [Roadmap](roadmap)
 
-**Data products**
+**Payment gateway**
 
-*   [Historical synthetic payments](historical-payments)
+*   [Gateway design](architecture)
+*   [Payment flows](payment-flows)
+*   [Service conventions](service-conventions)
+
+**Data and ML**
+
+*   [Data pipeline](data-pipeline)
+*   [ML pipeline](ml-pipeline)
+*   [Data products](data-products)
+
+**RAG**
+
+*   [Fraud investigation](fraud-investigation)
 
 **Deployment**
 
 *   [GitOps](gitops)
 *   [Observability](shared-observability)
-
-**Verification**
-
-*   [Acceptance criteria](evidence)
 
 **Research**
 
