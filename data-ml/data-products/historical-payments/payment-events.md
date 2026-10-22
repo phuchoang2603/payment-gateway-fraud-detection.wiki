@@ -1,11 +1,11 @@
-# urn:datacontract:fraud:historical-payments
+# urn:datacontract:fraud:historical-payment-events
 
 ## Info
 
-*Complete synthetic payment histories and separately delivered fraud labels for reproducible pipeline development.*
+*Complete synthetic payment lifecycle histories for reproducible pipeline development.*
 
-*   **name:** Historical synthetic payments
-*   **version:** 1.0.0
+*   **name:** Historical synthetic payment events
+*   **version:** 3.1.0
 *   **status:** active
 *   **team:** Fraud data platform
 
@@ -17,17 +17,17 @@ Validate source datasets before publication and ingestion. Deduplicate identical
 
 ### Purpose
 
-Complete synthetic payment histories and separately delivered fraud labels for reproducible pipeline development.
+Complete synthetic payment lifecycle histories for reproducible pipeline development.
 
 ### Limitations
 
-Synthetic data only. Scenario truth and future outcomes must never become decision inputs. Labels may only be used after label\_available\_at. Empty configured schedules are valid.
+Synthetic data only. Histories are complete across all date partitions. Empty configured schedules are valid.
 
 ## Servers
 
 | Name | Type | Attributes |
 | ---- | ---- | ---------- |
-| validation | duckdb | *Local tables or views named payment\_events and fraud\_labels, prepared by the producing or ingesting job. Override the database path with DATACONTRACT\_DUCKDB\_DATABASE.*<br />• **environment:** local<br />• **database:** validation.duckdb |
+| validation | duckdb | *Local table or view named payment\_events, prepared by the producing or ingesting job. Override the database path with DATACONTRACT\_DUCKDB\_DATABASE.*<br />• **environment:** local<br />• **database:** validation.duckdb |
 
 ## Schema
 
@@ -45,7 +45,6 @@ Synthetic data only. Scenario truth and future outcomes must never become decisi
 |  recorded\_at | timestamp | *Source recording time, at or after occurred\_at; not ingestion time.*<br />• **logicalTypeOptions:** {'timezone': True, 'defaultTimezone': 'UTC'}<br />• `required` |
 |  schema\_version | integer | *Physical event schema. Version one omits user\_agent\_family; version two permits it.*<br />• `required` |
 |  correlation\_id | string | *Correlation identity shared across one payment history.*<br />• `required` |
-|  causation\_id | string | *Cause identity; every event after creation references the preceding authoritative event.*<br />• `required` |
 |  payment\_created | object | *Initial immutable checkout snapshot. Exactly one lifecycle payload is present per event.* |
 |  ↳ merchant | object | *Integration-scoped merchant references.*<br />• `required` |
 |   ↳ merchant\_id | string | *Gateway merchant identity.*<br />• `required` |
@@ -61,13 +60,12 @@ Synthetic data only. Scenario truth and future outcomes must never become decisi
 |   ↳ items | array | *Nonempty checkout line items.*<br />• `required` |
 |    ↳ items | object | *No description.*<br />• `required` |
 |     ↳ product\_id | string | *Product reference.*<br />• `required` |
-|     ↳ category | string | *Product category.*<br />• `required` |
-|     ↳ condition | string | *Product condition.*<br />• `required` |
+|     ↳ category | string | *Refurbished electronics product type, such as phone, laptop or accessory.*<br />• `required` |
+|     ↳ condition | string | *Refurbished condition grade: excellent, good or fair.*<br />• `required` |
 |     ↳ quantity | integer | *Positive item quantity.*<br />• `required` |
 |     ↳ unit\_price | object | *Price for one item in checkout currency.*<br />• `required` |
 |      ↳ minor\_units | integer | *Nonnegative integer amount in currency minor units.*<br />• `required` |
 |      ↳ currency | string | *Three-letter uppercase currency code shared by all items.*<br />• `required` |
-|   ↳ merchant\_category | string | *Merchant category captured at checkout.*<br />• `required` |
 |   ↳ merchant\_account\_created\_at | timestamp | *Merchant account creation time.*<br />• **logicalTypeOptions:** {'timezone': True, 'defaultTimezone': 'UTC'}<br />• `required` |
 |   ↳ customer\_account\_created\_at | timestamp | *Customer account creation time.*<br />• **logicalTypeOptions:** {'timezone': True, 'defaultTimezone': 'UTC'}<br />• `required` |
 |   ↳ shipping | object | *Coarse shipping geography and synthetic address fingerprint.*<br />• `required` |
@@ -110,20 +108,5 @@ Synthetic data only. Scenario truth and future outcomes must never become decisi
 |  ↳ processor\_reference | string | *Synthetic processor result reference.*<br />• `required` |
 |  payment\_expired | object | *Terminal expiry with no pending processor result.* |
 |  ↳ \_present | boolean | *True marker for the otherwise empty expiry payload.*<br />• `required` |
-
-### fraud\_labels
-
-*Separate synthetic attempt truth and delayed chargebacks. Never join future labels into features.*
-
-| Field | Type | Attributes |
-| ----- | ---- | ---------- |
-|  integration\_id | string | *Same dedicated synthetic namespace as the referenced payment.*<br />• `required` |
-|  payment\_id | string | *Referenced payment aggregate identity.*<br />• `required` |
-|  attempt\_id | string | *Referenced started attempt identity.*<br />• `required` |
-|  is\_fraud | boolean | *Fraud truth according to this source; friendly-fraud chargebacks may differ from simulation truth.*<br />• `required` |
-|  occurred\_at | timestamp | *Time of the labeled business occurrence.*<br />• **logicalTypeOptions:** {'timezone': True, 'defaultTimezone': 'UTC'}<br />• `required` |
-|  label\_available\_at | timestamp | *Earliest time this label may be used by training or evaluation.*<br />• **logicalTypeOptions:** {'timezone': True, 'defaultTimezone': 'UTC'}<br />• `required` |
-|  source | string | *LABEL\_SOURCE\_SIMULATION\_TRUTH or LABEL\_SOURCE\_CHARGEBACK.*<br />• `required` |
-|  scenario | string | *Synthetic generating scenario on simulation truth only; excluded from features.* |
 
 ## SLA Properties

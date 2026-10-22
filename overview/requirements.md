@@ -1,6 +1,6 @@
 # Requirements
 
-These requirements describe the planned system, not delivered behavior. **First slice** means the API-driven synthetic gateway in the [minimum gateway plan](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e4857f2ae4e3b06e6ea39967ebb1541e7378b47/openspec/changes/build-minimum-payment-gateway/design.md); **later** means a separate implementation increment.
+These requirements describe the planned system, not delivered behavior. **First slice** means the API-driven synthetic gateway in the [minimum gateway plan](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e87de68811fa2eac3d6e42788e8e727309664221/openspec/changes/build-minimum-payment-gateway/design.md); **later** means a separate implementation increment.
 
 ## Functional requirements
 

@@ -32,7 +32,7 @@ The [marketplace gateway note](https://github.com/phuchoang2603/refurbished-mark
 | Offline writer, online writer, materialization | Independently deployable jobs                                        | Store-specific writes, checkpoints, freshness/version handling                              |
 | Training pipeline                              | Python ML jobs, including distributed workers                        | Versioned training data, metrics and candidate model artifacts                              |
 
-Processor adapters and the financial journal initially live within Payments. An adapter, SDK, aggregate or class is not a separate microservice. Initial gateway storage is specified in the [minimum gateway design](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e4857f2ae4e3b06e6ea39967ebb1541e7378b47/openspec/changes/build-minimum-payment-gateway/design.md); data-platform choices are scoped in the [roadmap](roadmap#planned-data-platform-direction). Feature-store and inference framework choices remain open.
+Processor adapters and the financial journal initially live within Payments. An adapter, SDK, aggregate or class is not a separate microservice. Initial gateway storage is specified in the [minimum gateway design](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e87de68811fa2eac3d6e42788e8e727309664221/openspec/changes/build-minimum-payment-gateway/design.md); data-platform choices are scoped in the [roadmap](roadmap#planned-data-platform-direction). Feature-store and inference framework choices remain open.
 
 ## Planned deployment view
 
