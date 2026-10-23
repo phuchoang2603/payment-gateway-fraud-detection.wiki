@@ -4,7 +4,7 @@ Identity, checkout and payment-authority contracts for the planned gateway, with
 
 ## Identity and checkout contract
 
-Edge loads integration IDs, SHA-256 API key hashes and synthetic flags from configuration. Payments derives merchant and customer UUIDv5 values from `(integration_id, external_seller_id)` and `(integration_id, external_buyer_id)` using the [shared vectors](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5239096cc05c518a7c424640bd7b5b6170383496/contracts/synthetic/identity-vectors.json). There is no Accounts service or merchant/customer provisioning call. Buyer authentication stays at the marketplace; the gateway receives account ages and commerce facts in one immutable payment snapshot.
+Edge loads integration IDs, SHA-256 API key hashes and synthetic flags from configuration. Payments derives merchant and customer UUIDv5 values from `(integration_id, external_seller_id)` and `(integration_id, external_buyer_id)` using the [shared vectors](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/f011c7df600f686351288db4e1601fe0081a5243/contracts/synthetic/identity-vectors.json). There is no Accounts service or merchant/customer provisioning call. Buyer authentication stays at the marketplace; the gateway receives account ages and commerce facts in one immutable payment snapshot.
 
 `POST /v1/payments` accepts `order_reference`, `seller` and `buyer` (`external_id`, `account_created_at`), `amount` (`minor_units`, `currency`), `items` (`product_id`, `category`, `condition`, `quantity`, integer `unit_price` in the total currency), `shipping_address` (`name`, `line1`, `line2`, `city`, `region`, `postal_code`, `country`) and an absolute HTTPS `return_url`. It requires `Authorization: Bearer <integration API key>` and `Idempotency-Key`; `GET /v1/payments/{payment_id}` uses the same integration credential. The response supplies `payment_id`, `session_id`, `checkout_token`, `checkout_url` and `expires_at`. Repeating a key with changed content conflicts; order references are unique per integration.
 
@@ -36,7 +36,7 @@ The [bank adapter](architecture#bank-adapter-and-iso-8583) translates gateway op
 
 Financial postings are distinct from domain workflow events and integration messages. The Payments-owned journal records balanced confirmed effects per currency in integer minor units; authorization holds differ from captured funds. Source event identity prevents duplicate postings. Refunds cannot cumulatively exceed captured funds, and corrections use compensating postings/events rather than edited history. The transactional/projection boundary belongs to journal work.
 
-Event schemas and representative Go/Python serialization fixtures live in [`contracts/payments/v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5239096cc05c518a7c424640bd7b5b6170383496/contracts/payments/v1); compact table-driven domain tests check lifecycle transitions and rejection rules. Refunds and the financial journal remain later work.
+Event schemas and representative Go/Python serialization fixtures live in [`contracts/payments/v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/f011c7df600f686351288db4e1601fe0081a5243/contracts/payments/v1); compact table-driven domain tests check lifecycle transitions and rejection rules. Refunds and the financial journal remain later work.
 
 ## Checkout and recovery sequence
 
