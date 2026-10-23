@@ -1,8 +1,8 @@
 # Data products
 
-Each data product lives in one folder under [`contracts/data-products/`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e87de68811fa2eac3d6e42788e8e727309664221/contracts/data-products): an [ODPS](https://github.com/bitol-io/open-data-product-standard) descriptor `product.odps.yaml` and one [ODCS](https://github.com/bitol-io/open-data-contract-standard) contract per output port. The descriptor identifies the product, owner, access and ports; each contract defines its port's field meanings and quality rules. Product, contract, physical schema and dataset versions are independent, and dataset manifests record each identity, version and file hash.
+Each data product lives in one folder under [`contracts/data-products/`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5239096cc05c518a7c424640bd7b5b6170383496/contracts/data-products): an [ODPS](https://github.com/bitol-io/open-data-product-standard) descriptor `product.odps.yaml` and one [ODCS](https://github.com/bitol-io/open-data-contract-standard) contract per output port. The descriptor identifies the product, owner, access and ports; each contract defines its port's field meanings and quality rules. Product, contract, physical schema and dataset versions are independent, and dataset manifests record each identity, version and file hash.
 
-Each contract has a generated schema reference under [`docs/data-ml/data-products/<product>/`](data-products). CI discovers every product folder, lints descriptor and contracts with pinned native tools, and diffs each reference against a fresh export (`bash scripts/ci-checks.sh contracts`). After changing a contract, regenerate its reference with the export command in [`scripts/ci-checks.sh`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e87de68811fa2eac3d6e42788e8e727309664221/scripts/ci-checks.sh).
+Each contract has a generated schema reference under [`docs/data-ml/data-products/<product>/`](data-products). CI discovers every product folder, lints descriptor and contracts with pinned native tools, and diffs each reference against a fresh export (`bash scripts/ci-checks.sh contracts`). After changing a contract, regenerate its reference with the export command in [`scripts/ci-checks.sh`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5239096cc05c518a7c424640bd7b5b6170383496/scripts/ci-checks.sh).
 
 Contract lint does not validate data. Producing and ingesting jobs own physical file checks, data preparation and publication gating. Once a job exposes a port's tables or views in DuckDB, run the contract's quality rules against them:
 
@@ -17,18 +17,18 @@ The SQL rules use DuckDB syntax. Spark and Flink execution, and DataHub catalog 
 
 ## Historical payments
 
-[`historical-payments`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e87de68811fa2eac3d6e42788e8e727309664221/contracts/data-products/historical-payments) is the reproducible synthetic source for DP1 ingestion and downstream feature and training pipelines described in [data pipeline architecture](data-pipeline). It stays outside bronze tables and production payment storage.
+[`historical-payments`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5239096cc05c518a7c424640bd7b5b6170383496/contracts/data-products/historical-payments) is the reproducible synthetic source for DP1 ingestion and downstream feature and training pipelines described in [data pipeline architecture](data-pipeline). It stays outside bronze tables and production payment storage.
 
 | Port | Contract | Reference |
 |---|---|---|
-| `payment-events` | [`payment-events.odcs.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e87de68811fa2eac3d6e42788e8e727309664221/contracts/data-products/historical-payments/payment-events.odcs.yaml) | [schema](payment-events) |
-| `fraud-labels` | [`fraud-labels.odcs.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e87de68811fa2eac3d6e42788e8e727309664221/contracts/data-products/historical-payments/fraud-labels.odcs.yaml) | [schema](fraud-labels) |
+| `payment-events` | [`payment-events.odcs.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5239096cc05c518a7c424640bd7b5b6170383496/contracts/data-products/historical-payments/payment-events.odcs.yaml) | [schema](payment-events) |
+| `fraud-labels` | [`fraud-labels.odcs.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5239096cc05c518a7c424640bd7b5b6170383496/contracts/data-products/historical-payments/fraud-labels.odcs.yaml) | [schema](fraud-labels) |
 
 The fraud-labels linkage rule reads `payment_events`, so validate labels in a database that exposes both tables.
 
 ### Published version
 
-`historical/v7` is the current accepted dataset, generated from [`src/simulator/configs/historical.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e87de68811fa2eac3d6e42788e8e727309664221/src/simulator/configs/historical.yaml) (seed 2603) and validated against both contracts before publication. Its `manifest.json` records the configuration hash, generator revision, contract hashes, per-partition row counts and storage metrics; [`historical-sanity.ipynb`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e87de68811fa2eac3d6e42788e8e727309664221/src/simulator/notebooks/historical-sanity.ipynb) holds the executed distribution, skew, cutover, duplicate and layout checks.
+`historical/v7` is the current accepted dataset, generated from [`src/simulator/configs/historical.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5239096cc05c518a7c424640bd7b5b6170383496/src/simulator/configs/historical.yaml) (seed 2603) and validated against both contracts before publication. Its `manifest.json` records the configuration hash, generator revision, contract hashes, per-partition row counts and storage metrics; [`historical-sanity.ipynb`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5239096cc05c518a7c424640bd7b5b6170383496/src/simulator/notebooks/historical-sanity.ipynb) holds the executed distribution, skew, cutover, duplicate and layout checks.
 
 | Measure | Value |
 |---|---|

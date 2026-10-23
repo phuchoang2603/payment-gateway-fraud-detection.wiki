@@ -1,32 +1,38 @@
 # Service conventions
 
-Each service is an independently buildable and deployable unit that owns its runtime, contracts and dependencies. Runtime behavior (liveness/readiness, bounded lifecycle, safe errors, operational identity, edge translation) is specified in [`openspec/specs/service-conventions`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e87de68811fa2eac3d6e42788e8e727309664221/openspec/specs/service-conventions/spec.md); this page records layout, dependency direction and ownership. The [refurbished marketplace](https://github.com/phuchoang2603/refurbished-marketplace/blob/main/docs/architecture.md) is the reference for composition roots, Go modules, versioned contracts and small shared runtime helpers.
+Each service is an independently buildable and deployable unit that owns its runtime, contracts and dependencies. Runtime behavior (liveness/readiness, bounded lifecycle, safe errors, operational identity, edge translation) is specified in [`openspec/specs/service-conventions`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5239096cc05c518a7c424640bd7b5b6170383496/openspec/specs/service-conventions/spec.md); this page records layout, dependency direction and ownership. The [refurbished marketplace](https://github.com/phuchoang2603/refurbished-marketplace/blob/main/docs/architecture.md) is the reference for composition roots, Go modules, versioned contracts and small shared runtime helpers.
 
 ## Layout
 
 ```text
 contracts/
-  payments/v1/                   # payment types and lifecycle events
-  fraud/v2/                      # internal decision RPC
-  labels/v1/                     # delayed fraud labels
+  payments/v1/                   # payment types, lifecycle events, labels, PaymentService
+  fraud/v1/                      # internal decision RPC
+  vault/v1/                      # synthetic vault
+  processor/v1/                  # synthetic processor
 src/
-  edge/                          # Go module; cmd/edge is the composition root
-    cmd/edge/main.go
-    internal/config/             # validated environment configuration
-    internal/transport/          # HTTP health endpoints and correlation middleware
-  fraud-service/                 # Python package; app.main:FraudServer is the composition root
-    app/main.py                  # gRPC composition and lifecycle
-    app/domain/                  # validated decision values and pure policy rules
-    app/transport/               # gRPC adapter, request mapping and correlation
-    app/telemetry/               # logging, metrics and tracing setup
-    gen/fraud/v2/                # generated decision bindings
-    gen/payments/v1/             # generated shared payment types
-    gen/labels/v1/               # generated label types
-    tests/
-shared/                          # only technical helpers or wire contracts (none yet)
+  payment-gateway/
+    edge/                        # Go module; cmd/edge is the composition root
+      cmd/edge/main.go
+      internal/config/           # validated environment configuration
+      internal/transport/        # checkout HTTP routes, hosted page, health and correlation
+    payments/
+    notifier/
+    vault-simulator/
+    processor-simulator/
+    fraud-service/               # Python package; app.main:FraudServer is the composition root
+      app/main.py                # gRPC composition and lifecycle
+      app/domain/                # validated decision values and pure policy rules
+      app/transport/             # gRPC adapter, request mapping and correlation
+      app/telemetry/             # logging, metrics and tracing setup
+      gen/fraud/v1/              # generated decision bindings
+      gen/payments/v1/           # generated shared payment types
+      tests/
+    shared/                      # one Go module: proto, testutil, runtime and security
+  simulator/                     # historical data generation
 ```
 
-Both languages keep business rules separate from transport. The edge has no business domain yet, so it needs only HTTP transport and configuration. Python fraud serving evaluates a single stateless policy in `app/domain`, maps protobuf at `app/transport` and keeps telemetry in `app/telemetry`. Add an application/use-case layer only when a service coordinates multiple domain or I/O operations, and add storage adapters only when it persists data. Do not create empty layers for symmetry.
+Both languages keep business rules separate from transport. Edge now has checkout validation/fingerprinting domain values, application coordination and gRPC adapters. Payments, notifier, vault-simulator and processor-simulator each own a Go module, composition root, domain/application packages and persistence adapters. Python fraud serving evaluates a single stateless policy in `app/domain`, maps protobuf at `app/transport` and keeps telemetry in `app/telemetry`. Add an application/use-case layer only when a service coordinates multiple domain or I/O operations, and add storage adapters only when it persists data. Do not create empty layers for symmetry.
 
 ## Dependency direction
 
@@ -43,10 +49,10 @@ Each service owns its schema, migrations and persistence adapter; a deployment o
 
 Internal synchronous communication uses versioned protobuf services under `contracts/<capability>/vN/` with generated, committed Go and Python bindings; no parallel internal REST/JSON API is maintained. Additive changes require compatible readers; breaking semantics require a new version and an announced migration window. Public HTTP/JSON belongs only at the Go edge. Asynchronous events may use protobuf payloads but need their own durable transport with an outbox or equivalent boundary.
 
-The versioned protobufs in `contracts/` are the shared wire contracts. Extract technical helpers only when multiple services in the same language actually reuse them; Go and Python cannot share runtime code directly. Do not share mutable domain models or cross-service repositories. No database, broker, event store or application framework is chosen by these conventions; Payments will add event storage under event-sourced aggregate contracts and payment event storage.
+The versioned protobufs in `contracts/` are the shared wire contracts. Extract technical helpers only when multiple services in the same language actually reuse them; Go and Python cannot share runtime code directly. Do not share mutable domain models or cross-service repositories. No database, broker, event store or application framework is chosen by these conventions; Payments uses versioned state rows with an append-only Postgres ledger, Redis-first idempotency and Debezium publication.
 
 ## Images and reference material
 
-The edge image is built from its own module with `GOWORK=off` using the reusable [`infra/docker/go-service.Dockerfile`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e87de68811fa2eac3d6e42788e8e727309664221/infra/docker/go-service.Dockerfile); the fraud image keeps its `src/fraud-service` context. Two explicit image jobs share one workflow (see [CONTRIBUTING](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e87de68811fa2eac3d6e42788e8e727309664221/CONTRIBUTING.md)).
+The edge image is built from its own module with `GOWORK=off` using the reusable [`infra/docker/go-service.Dockerfile`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5239096cc05c518a7c424640bd7b5b6170383496/infra/docker/go-service.Dockerfile); the fraud image keeps its `src/fraud-service` context. Seven explicit image jobs share one workflow (see [CONTRIBUTING](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5239096cc05c518a7c424640bd7b5b6170383496/CONTRIBUTING.md)).
 
 In the marketplace, `services/orders/cmd/orders/main.go` demonstrates a composition root, `shared/runtime/http.go` bounded HTTP shutdown, `shared/err/grpcerr/map.go` transport error mapping and `docs/development/code-generation.md` workspace/module conventions. This repository adopts those patterns selectively and keeps gateway domain ownership separate.
