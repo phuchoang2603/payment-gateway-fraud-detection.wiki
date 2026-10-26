@@ -1,6 +1,6 @@
 # Requirements
 
-These requirements describe the planned system, not delivered behavior. **First slice** means the API-driven synthetic gateway in the [minimum gateway plan](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/482299c6e8cb05e4e56e859eae64628d4f13101e/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/design.md); **later** means a separate implementation increment.
+These requirements describe the planned system, not delivered behavior. **First slice** means the API-driven synthetic gateway in the [minimum gateway plan](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c8e854242a6922fd27d9e773fe4315a021045595/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/design.md); **later** means a separate implementation increment.
 
 ## Functional requirements
 
@@ -20,6 +20,8 @@ These requirements describe the planned system, not delivered behavior. **First 
 | FR-12 | Feed reproducible data/feature pipelines, approved model serving and read-only fraud investigation from scoped committed evidence. | Later; preserve temporal cutoffs, delayed-label separation and independent sink progress. See [data pipeline architecture](data-pipeline). |
 
 Automated reconciliation, bank settlement-file ingestion, settlement verification, real card custody, live money movement, payouts and FX are outside the revised project scope. Operation-status recovery remains necessary even in simulation; processor success is not a claim of bank settlement.
+
+Current data development uses self-contained attempt context and a shared versioned feature definition, proven on a 90-day small source before scale generation. [Roadmap](roadmap#current-implementation-order) orders Flink/Feast, Spark offline processing and Kubeflow/KServe work. This development source does not fulfill the later 100 GB scale target or establish production model quality.
 
 ## Non-functional requirements
 

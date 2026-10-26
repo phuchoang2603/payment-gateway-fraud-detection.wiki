@@ -5,7 +5,7 @@
 *Complete synthetic payment lifecycle histories for reproducible pipeline development.*
 
 *   **name:** Historical synthetic payment events
-*   **version:** 3.1.0
+*   **version:** 4.0.1
 *   **status:** active
 *   **team:** Fraud data platform
 
@@ -43,7 +43,7 @@ Synthetic data only. Histories are complete across all date partitions. Empty co
 |  integration\_id | string | *Dedicated synthetic integration namespace; never share it with a real integration.*<br />• `required` |
 |  occurred\_at | timestamp | *Business occurrence time in UTC at microsecond precision.*<br />• **logicalTypeOptions:** {'timezone': True, 'defaultTimezone': 'UTC'}<br />• `required` |
 |  recorded\_at | timestamp | *Source recording time, at or after occurred\_at; not ingestion time.*<br />• **logicalTypeOptions:** {'timezone': True, 'defaultTimezone': 'UTC'}<br />• `required` |
-|  schema\_version | integer | *Physical event schema. Version one omits user\_agent\_family; version two permits it.*<br />• `required` |
+|  schema\_version | integer | *Current physical event schema three includes immutable attempt scoring context.*<br />• `required` |
 |  correlation\_id | string | *Correlation identity shared across one payment history.*<br />• `required` |
 |  payment\_created | object | *Initial immutable checkout snapshot. Exactly one lifecycle payload is present per event.* |
 |  ↳ merchant | object | *Integration-scoped merchant references.*<br />• `required` |
@@ -83,7 +83,35 @@ Synthetic data only. Histories are complete across all date partitions. Empty co
 |   ↳ device\_fingerprint | string | *Observed synthetic device fingerprint.* |
 |   ↳ ip\_country | string | *Resolved IP country if available.* |
 |   ↳ ip\_network\_fingerprint | string | *Keyed network fingerprint; never raw IP.* |
-|   ↳ user\_agent\_family | string | *Optional browser family introduced in physical schema two.*<br />• **customProperties:** \[{'property': 'sinceSchemaVersion', 'value': 2}] |
+|   ↳ user\_agent\_family | string | *Optional observed browser family.*<br />• **customProperties:** \[{'property': 'sinceSchemaVersion', 'value': 2}] |
+|  ↳ context | object | *Immutable scoring context matching PaymentCreated and the Fraud request.*<br />• `required` |
+|   ↳ merchant | object | *Integration-scoped merchant references.*<br />• `required` |
+|    ↳ merchant\_id | string | *Gateway merchant identity.*<br />• `required` |
+|    ↳ external\_seller\_id | string | *Integration seller identity.*<br />• `required` |
+|   ↳ customer | object | *Integration-scoped customer references.*<br />• `required` |
+|    ↳ customer\_id | string | *Gateway customer identity.*<br />• `required` |
+|    ↳ external\_buyer\_id | string | *Integration buyer identity.*<br />• `required` |
+|   ↳ snapshot | object | *Checkout facts captured at creation; raw personal and payment credentials are excluded.*<br />• `required` |
+|    ↳ external\_order\_id | string | *Integration order reference.*<br />• `required` |
+|    ↳ total | object | *Total in integer minor units; must equal the item sum.*<br />• `required` |
+|     ↳ minor\_units | integer | *Nonnegative integer amount in currency minor units.*<br />• `required` |
+|     ↳ currency | string | *Three-letter uppercase currency code shared by all items.*<br />• `required` |
+|    ↳ items | array | *Nonempty checkout line items.*<br />• `required` |
+|     ↳ items | object | *No description.*<br />• `required` |
+|      ↳ product\_id | string | *Product reference.*<br />• `required` |
+|      ↳ category | string | *Refurbished electronics product type, such as phone, laptop or accessory.*<br />• `required` |
+|      ↳ condition | string | *Refurbished condition grade: excellent, good or fair.*<br />• `required` |
+|      ↳ quantity | integer | *Positive item quantity.*<br />• `required` |
+|      ↳ unit\_price | object | *Price for one item in checkout currency.*<br />• `required` |
+|       ↳ minor\_units | integer | *Nonnegative integer amount in currency minor units.*<br />• `required` |
+|       ↳ currency | string | *Three-letter uppercase currency code shared by all items.*<br />• `required` |
+|    ↳ merchant\_account\_created\_at | timestamp | *Merchant account creation time.*<br />• **logicalTypeOptions:** {'timezone': True, 'defaultTimezone': 'UTC'}<br />• `required` |
+|    ↳ customer\_account\_created\_at | timestamp | *Customer account creation time.*<br />• **logicalTypeOptions:** {'timezone': True, 'defaultTimezone': 'UTC'}<br />• `required` |
+|    ↳ shipping | object | *Coarse shipping geography and synthetic address fingerprint.*<br />• `required` |
+|     ↳ country | string | *Shipping country code.*<br />• `required` |
+|     ↳ region | string | *Shipping region.*<br />• `required` |
+|     ↳ postal\_code | string | *Shipping postal code.*<br />• `required` |
+|     ↳ address\_fingerprint | string | *Normalized keyed synthetic address fingerprint; no street lines.*<br />• `required` |
 |  risk\_decision\_recorded | object | *Exactly one assessment for the active attempt before any processor request.* |
 |  ↳ attempt\_id | string | *Active attempt identity.*<br />• `required` |
 |  ↳ assessment | object | *Decision evidence. Optional model and feature versions are absent for rules-only decisions.*<br />• `required` |
