@@ -57,7 +57,7 @@ Keep disputes, merchant refunds, processor uncertainty and fraud ground truth di
 
 ## Mapping the research into the gateway
 
-The [processor simulator](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/f035ac815606c1a7e0fc1aecff3a09a8ae930c51/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/design.md#processor-simulator-store-and-faults) stands in for the external payment provider. It accepts a stable operation key, stores the simulated outcome and answers status queries. For example, it can persist success but delay the response past Payments' deadline: Payments records an unknown outcome, then recovers the existing success without charging twice. Fraud approval only permits proceeding to processing; it does not prove that the provider accepted or settled a payment.
+The [processor simulator](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/1bfef36deb1e75dc3f25f7b8ff8c1d6ba26deba1/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/design.md#processor-simulator-store-and-faults) stands in for the external payment provider. It accepts a stable operation key, stores the simulated outcome and answers status queries. For example, it can persist success but delay the response past Payments' deadline: Payments records an unknown outcome, then recovers the existing success without charging twice. Fraud approval only permits proceeding to processing; it does not prove that the provider accepted or settled a payment.
 
 | Concern | Proposed owner and behavior |
 | --- | --- |
