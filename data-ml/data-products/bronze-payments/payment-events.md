@@ -27,7 +27,7 @@ Synthetic data only. Recurring batches may contain incomplete lifecycles. Label 
 
 | Name | Type | Attributes |
 | ---- | ---- | ---------- |
-| bronze | custom | *REST catalog with independently configured signing and S3FileIO credentials. Read accepted snapshot pairs, never unvalidated latest state.*<br />• **environment:** prod<br />• **database:** fraud-lakehouse-prod<br />• **host:** https://minio.home.phuchoang.sbs/iceberg/v1<br />• **schema\_:** bronze |
+| bronze | custom | *REST catalog with OAuth2 catalog authentication and independently configured S3FileIO credentials. Read accepted snapshot pairs, never unvalidated latest state.*<br />• **environment:** prod<br />• **database:** lakehouse<br />• **host:** http://iceberg-catalog.data.svc.cluster.local:8181/api/catalog/v1<br />• **schema\_:** bronze |
 
 ## Schema
 
