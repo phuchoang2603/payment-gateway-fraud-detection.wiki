@@ -31,4 +31,3 @@
 
 *   [Background](ccfd-background)
 *   [Experiments](ccfd-experiements-report)
-*   [Vietnam payment policy research](vietnam-payment-policy)

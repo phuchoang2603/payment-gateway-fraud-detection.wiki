@@ -33,4 +33,3 @@ Gateway architecture, deployment configuration and implementation plans. Edit th
 
 *   [Background](ccfd-background)
 *   [Historical experiments](ccfd-experiements-report)
-*   [Vietnam payment policy research](vietnam-payment-policy)
