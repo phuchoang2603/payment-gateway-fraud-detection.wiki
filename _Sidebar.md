@@ -2,32 +2,41 @@
 
 **Overview**
 
-*   [Platform architecture](architecture)
-*   [Requirements](requirements)
+*   [Proposal](proposal)
+*   [Architecture](architecture)
 *   [Roadmap](roadmap)
 
 **Payment gateway**
 
-*   [Gateway design](architecture)
-*   [Payment flows](payment-flows)
-*   [Service conventions](service-conventions)
+*   [Architecture](architecture)
+*   [Flows](flows)
+*   [Conventions](conventions)
+*   [Docker images](docker)
 
-**Data and ML**
+**Data**
 
-*   [Data pipeline](data-pipeline)
-*   [ML pipeline](ml-pipeline)
-*   [Data products](data-products)
+*   [Offline generator](offline-generator)
+*   [Offline pipeline](offline-pipeline)
+*   [Online generator](online-generator)
+*   [Online pipeline](online-pipeline)
+*   [Storage](storage)
+*   [Orchestration and governance](orchestration-governance)
 
-**RAG**
+**ML**
 
-*   [Fraud investigation](fraud-investigation)
+*   [Feature store](feature-store)
+*   [Training](training)
+*   [Serving](serving)
+*   [Background](background)
+
+**LLM**
+
+*   [Agents](agents)
 
 **Deployment**
 
-*   [GitOps](gitops)
-*   [Observability](shared-observability)
-
-**Research**
-
-*   [Background](ccfd-background)
-*   [Experiments](ccfd-experiements-report)
+*   [CI](ci)
+*   [CD](cd)
+*   [Infrastructure](infra)
+*   [Security](security)
+*   [Observability](observability)

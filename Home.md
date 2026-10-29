@@ -1,35 +1,31 @@
 # Payment Gateway and Real-Time Fraud Detection
 
-Gateway architecture, deployment configuration and implementation plans. Edit these pages in the repository's `docs/` folder; changes publish to the wiki from `main`. Contributor instructions live in the repository's [CONTRIBUTING.md](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/main/CONTRIBUTING.md).
+An ecommerce payment gateway with real-time fraud decisioning, and the data, ML and agent platform built on its events. Edit these pages in the repository's `docs/` folder; changes publish to the wiki from `main`. Contributor setup is in [CONTRIBUTING.md](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/main/CONTRIBUTING.md).
 
 ## Overview
 
-*   [Platform architecture](architecture)
-*   [Requirements](requirements)
-*   [Implementation roadmap](roadmap)
+*   [Proposal](proposal): domain, entities and events, data problems, AI problem, requirements
+*   [Architecture](architecture): deployable units and deployment view
+*   [Roadmap](roadmap): status by rubric area
 
 ## Payment gateway
 
-*   [Gateway design](architecture)
-*   [Payment flows](payment-flows)
-*   [Service conventions](service-conventions)
+*   [Architecture](architecture), [flows](flows), [conventions](conventions), [Docker images](docker)
 
-## Data and ML
+## Data
 
-*   [Data pipeline architecture](data-pipeline)
-*   [ML pipeline architecture](ml-pipeline)
-*   [Data products](data-products)
+*   Offline: [generator](offline-generator), [pipeline](offline-pipeline)
+*   Online: [generator](online-generator), [pipeline](online-pipeline)
+*   [Storage](storage), [orchestration and governance](orchestration-governance)
 
-## RAG
+## ML
 
-*   [Fraud investigation architecture](fraud-investigation)
+*   [Feature store](feature-store), [training](training), [serving](serving), [background](background)
+
+## LLM
+
+*   [Agents](agents)
 
 ## Deployment
 
-*   [GitOps and runtime configuration](gitops)
-*   [Shared observability](shared-observability)
-
-## Research
-
-*   [Background](ccfd-background)
-*   [Historical experiments](ccfd-experiements-report)
+*   [CI](ci), [CD](cd), [infrastructure](infra), [security](security), [observability](observability)
