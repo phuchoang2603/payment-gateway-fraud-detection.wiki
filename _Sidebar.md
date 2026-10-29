@@ -15,10 +15,8 @@
 
 **Data**
 
-*   [Offline generator](offline-generator)
-*   [Offline pipeline](offline-pipeline)
-*   [Online generator](online-generator)
-*   [Online pipeline](online-pipeline)
+*   [Offline data](offline)
+*   [Online data](online)
 *   [Storage](storage)
 *   [Orchestration and governance](orchestration-governance)
 

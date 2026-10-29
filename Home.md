@@ -14,8 +14,8 @@ An ecommerce payment gateway with real-time fraud decisioning, and the data, ML 
 
 ## Data
 
-*   Offline: [generator](offline-generator), [pipeline](offline-pipeline)
-*   Online: [generator](online-generator), [pipeline](online-pipeline)
+*   [Offline data](offline): generator and Bronze/Silver pipeline
+*   [Online data](online): live simulator and streaming features
 *   [Storage](storage), [orchestration and governance](orchestration-governance)
 
 ## ML

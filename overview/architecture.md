@@ -90,6 +90,6 @@ Only Edge `/checkout/*` is publicly routed. Internal APIs are ClusterIP-only beh
 ## Where to read next
 
 *   Gateway: [architecture](architecture), [flows](flows), [conventions](conventions), [Docker images](docker).
-*   Data: [offline generator](offline-generator), [offline pipeline](offline-pipeline), [online generator](online-generator), [online pipeline](online-pipeline), [storage](storage), [orchestration and governance](orchestration-governance).
+*   Data: [offline data](offline), [online data](online), [storage](storage), [orchestration and governance](orchestration-governance).
 *   ML: [feature store](feature-store), [training](training), [serving](serving).
 *   Deployment: [CI](ci), [CD](cd), [infrastructure](infra), [security](security), [observability](observability).

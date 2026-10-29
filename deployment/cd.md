@@ -51,11 +51,11 @@ Python services take settings from configuration files and environment variables
 | processor | `PROCESSOR_DATABASE_URL`, `VAULT_ADDRESS` | required | Processor store and vault processing listener |
 | processor | `PROCESSOR_LATENCY_MIN`, `PROCESSOR_LATENCY_MAX`, `PROCESSOR_TIMEOUT_RATE` | prod `20ms`, `150ms`, `0` | Simulated latency and injected lost responses |
 | all Go | `METRICS_ENABLED`, `TRACING_ENABLED`, `OTEL_EXPORTER_OTLP_*_ENDPOINT` | disabled outside Helm | Telemetry export; see [observability](observability) |
-| generator | `SIMULATOR_CONFIG`, `GENERATOR_MODE`, `SHARD_INDEX`, `SHARD_COUNT`, `GENERATOR_WORKERS` | set by the workflow | See [offline generator](offline-generator) |
-| live simulator | `SIMULATOR_CONFIG` | `/etc/simulator/live.yaml` | See [online generator](online-generator) |
+| generator | `SIMULATOR_CONFIG`, `GENERATOR_MODE`, `SHARD_INDEX`, `SHARD_COUNT`, `GENERATOR_WORKERS` | set by the workflow | See [offline data](offline) |
+| live simulator | `SIMULATOR_CONFIG` | `/etc/simulator/live.yaml` | See [online data](online) |
 
 The gateway chart sets `terminationGracePeriodSeconds: 30` to cover the 10 s drain, two bounded 3 s telemetry shutdowns and scheduling margin.
 
 ## Gateway verification
 
-The 2026-10-23 acceptance run against prod is recorded in the [gateway verification evidence](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/3d5f919c4b0a1d72dd827c1677093053e49cb137/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md): synthetic tokenization; approve, risk-decline, processor-decline, timeout-then-recovery and expiry paths; decline-then-approve through the hosted page with signed webhooks; Redis fallback; Connect restart and Kafka outage catch-up; byte-equal topic payloads; and the ledger lifecycle check. A short smoke run does not establish the monthly availability objective or the nominal load target.
+The 2026-10-23 acceptance run against prod is recorded in the [gateway verification evidence](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/152c11f0af76714ef0d07c00b02108b5736eee7c/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md): synthetic tokenization; approve, risk-decline, processor-decline, timeout-then-recovery and expiry paths; decline-then-approve through the hosted page with signed webhooks; Redis fallback; Connect restart and Kafka outage catch-up; byte-equal topic payloads; and the ledger lifecycle check. A short smoke run does not establish the monthly availability objective or the nominal load target.
