@@ -1,6 +1,8 @@
 # Feature store
 
-Feast holds the fraud features in two stores: an online store (Redis) for decision-time lookups by Go Fraud, and an offline store for point-in-time training data. One versioned feature definition governs both. Code: [`src/data-pipeline/feast`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/152c11f0af76714ef0d07c00b02108b5736eee7c/src/data-pipeline/feast); definition: [`contracts/features`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/152c11f0af76714ef0d07c00b02108b5736eee7c/contracts/features); reference implementation: [`src/data-pipeline/features`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/152c11f0af76714ef0d07c00b02108b5736eee7c/src/data-pipeline/features).
+Feast holds the fraud features in two stores: an online store (Redis) for decision-time lookups by Go Fraud, and an offline store for point-in-time training data. One versioned feature definition governs both. Code: [`src/data-pipeline/feast`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9a0b70913528a693c03205d6f6c1cc8c84e39c10/src/data-pipeline/feast); definition: [`contracts/features`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9a0b70913528a693c03205d6f6c1cc8c84e39c10/contracts/features); reference implementation: [`src/data-pipeline/features`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9a0b70913528a693c03205d6f6c1cc8c84e39c10/src/data-pipeline/features).
+
+The build order for the offline store, materialization, TTLs and feature services is in the [roadmap](roadmap#feature-store-build-order).
 
 ## Features
 

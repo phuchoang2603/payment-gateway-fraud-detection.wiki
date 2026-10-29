@@ -2,8 +2,8 @@
 
 The offline path turns a reproducible synthetic history into curated tables. The historical generator writes immutable per-day Parquet datasets to object storage, standing in for an export from another department; DP1 ingests them into Bronze, DP2 curates Silver, and DP3 (planned) computes offline features. Each data problem the generator introduces is solved by a pipeline stage.
 
-*   Generator code: [`src/data-pipeline/simulator/simulator`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/152c11f0af76714ef0d07c00b02108b5736eee7c/src/data-pipeline/simulator/simulator) (`world.py`, `lifecycle.py`, `historical.py`, `store.py`).
-*   Pipeline status: **in progress** in [PR #102](https://github.com/phuchoang2603/payment-gateway-fraud-detection/pull/102), designed by the [`rebuild-generation-to-silver`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/152c11f0af76714ef0d07c00b02108b5736eee7c/openspec/changes/rebuild-generation-to-silver/design.md) change. Each pipeline is an Argo workflow with three stages (Spark job → StarRocks SQL checks → OpenMetadata publication); see [orchestration and governance](orchestration-governance).
+*   Generator code: [`src/data-pipeline/simulator/simulator`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9a0b70913528a693c03205d6f6c1cc8c84e39c10/src/data-pipeline/simulator/simulator) (`world.py`, `lifecycle.py`, `historical.py`, `store.py`).
+*   Pipeline status: **in progress** in [PR #102](https://github.com/phuchoang2603/payment-gateway-fraud-detection/pull/102), designed by the [`rebuild-generation-to-silver`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9a0b70913528a693c03205d6f6c1cc8c84e39c10/openspec/changes/rebuild-generation-to-silver/design.md) change. Each pipeline is an Argo workflow with three stages (Spark job → StarRocks SQL checks → OpenMetadata publication); see [orchestration and governance](orchestration-governance).
 
 ## Data problems and how they are solved
 
