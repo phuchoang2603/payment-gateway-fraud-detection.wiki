@@ -5,7 +5,7 @@
 *Complete synthetic payment lifecycle histories for reproducible pipeline development.*
 
 *   **name:** Historical synthetic payment events
-*   **version:** 4.0.1
+*   **version:** 1.0.0
 *   **status:** active
 *   **team:** Fraud data platform
 
@@ -37,13 +37,13 @@ Synthetic data only. Histories are complete across all date partitions. Empty co
 
 | Field | Type | Attributes |
 | ----- | ---- | ---------- |
-|  event\_id | string | *Opaque event identity. Repeated deliveries retain this identity and identical content.*<br />• `required` |
+|  event\_id | string | *Opaque event identity. Repeated deliveries retain this identity and identical content apart from recorded\_at.*<br />• `required` |
 |  payment\_id | string | *Payment aggregate identity within integration\_id.*<br />• `required` |
 |  aggregate\_version | integer | *Consecutive authoritative transition number starting at one; delivery duplicates do not increment it.*<br />• `required` |
 |  integration\_id | string | *Dedicated synthetic integration namespace; never share it with a real integration.*<br />• `required` |
 |  occurred\_at | timestamp | *Business occurrence time in UTC at microsecond precision.*<br />• **logicalTypeOptions:** {'timezone': True, 'defaultTimezone': 'UTC'}<br />• `required` |
-|  recorded\_at | timestamp | *Source recording time, at or after occurred\_at; not ingestion time.*<br />• **logicalTypeOptions:** {'timezone': True, 'defaultTimezone': 'UTC'}<br />• `required` |
-|  schema\_version | integer | *Current physical event schema three includes immutable attempt scoring context.*<br />• `required` |
+|  recorded\_at | timestamp | *Source recording time, at or after occurred\_at; not ingestion time. A republished export of an event carries the same event\_id and content with a later recorded\_at.*<br />• **logicalTypeOptions:** {'timezone': True, 'defaultTimezone': 'UTC'}<br />• `required` |
+|  schema\_version | integer | *Event schema version. Two before the dataset's declared schema change and three from it, chosen by occurred\_at. Version three is the gateway's current event shape; fields declared with sinceSchemaVersion three are absent from version two.*<br />• `required` |
 |  correlation\_id | string | *Correlation identity shared across one payment history.*<br />• `required` |
 |  payment\_created | object | *Initial immutable checkout snapshot. Exactly one lifecycle payload is present per event.* |
 |  ↳ merchant | object | *Integration-scoped merchant references.*<br />• `required` |
@@ -83,7 +83,7 @@ Synthetic data only. Histories are complete across all date partitions. Empty co
 |   ↳ device\_fingerprint | string | *Observed synthetic device fingerprint.* |
 |   ↳ ip\_country | string | *Resolved IP country if available.* |
 |   ↳ ip\_network\_fingerprint | string | *Keyed network fingerprint; never raw IP.* |
-|   ↳ user\_agent\_family | string | *Optional observed browser family.*<br />• **customProperties:** \[{'property': 'sinceSchemaVersion', 'value': 2}] |
+|   ↳ user\_agent\_family | string | *Optional observed browser family.*<br />• **customProperties:** \[{'property': 'sinceSchemaVersion', 'value': 3}] |
 |  ↳ context | object | *Immutable scoring context matching PaymentCreated and the Fraud request.*<br />• `required` |
 |   ↳ merchant | object | *Integration-scoped merchant references.*<br />• `required` |
 |    ↳ merchant\_id | string | *Gateway merchant identity.*<br />• `required` |
@@ -122,6 +122,8 @@ Synthetic data only. Histories are complete across all date partitions. Empty co
 |   ↳ model\_version | string | *Evaluated model version if a model was used.* |
 |   ↳ feature\_set\_version | string | *Evaluated feature-set version if features were used.* |
 |   ↳ risk\_score | number | *Optional model risk score.* |
+|   ↳ assessment\_id | string | *Assessment identity; absent from schema version two.*<br />• **customProperties:** \[{'property': 'sinceSchemaVersion', 'value': 3}] |
+|   ↳ evidence\_sha256 | string | *SHA-256 digest of the scoring evidence; absent from schema version two.*<br />• **customProperties:** \[{'property': 'sinceSchemaVersion', 'value': 3}] |
 |  processor\_operation\_requested | object | *Processor authorization request after risk approval.* |
 |  ↳ attempt\_id | string | *Active approved attempt identity.*<br />• `required` |
 |  ↳ operation\_key | string | *Idempotent processor operation identity.*<br />• `required` |
