@@ -1,6 +1,6 @@
 # Feature store
 
-Feast holds the fraud features in two stores: an online store (Redis) for decision-time lookups by Go Fraud, and an offline store for point-in-time training data. One versioned feature definition governs both. Code: [`src/data-pipeline/feast`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9fa72f2933f8e266cf4e184ae440ab41772f24a0/src/data-pipeline/feast); definition: [`contracts/features`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9fa72f2933f8e266cf4e184ae440ab41772f24a0/contracts/features); reference implementation: [`src/data-pipeline/features`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9fa72f2933f8e266cf4e184ae440ab41772f24a0/src/data-pipeline/features).
+Feast holds the fraud features in two stores: an online store (Redis) for decision-time lookups by Go Fraud, and an offline store for point-in-time training data. One versioned feature definition governs both. Code: [`src/data-pipeline/feast`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c99258add564a7cb12e083311a13848fd80be9c3/src/data-pipeline/feast); definition: [`contracts/features`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c99258add564a7cb12e083311a13848fd80be9c3/contracts/features); reference implementation: [`src/data-pipeline/features`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c99258add564a7cb12e083311a13848fd80be9c3/src/data-pipeline/features).
 
 The build order for the offline store, materialization, TTLs and feature services is in the [roadmap](roadmap#feature-store-build-order).
 
@@ -11,7 +11,7 @@ Keys are integration-scoped customer and payment-method identities. Request feat
 | Group | Features | Computed by | Status |
 |---|---|---|---|
 | Request | amount, customer account age, IP and shipping country mismatch | Request context | Done |
-| Short history | customer and method attempt counts over 5 minutes, 1 hour and 24 hours; distinct customer devices over 24 hours | Flink, written online | Online done (shadow); moving to contract v2 in [PR #101](https://github.com/phuchoang2603/payment-gateway-fraud-detection/pull/101) |
+| Short history | customer and method attempt counts over 5 minutes, 1 hour and 24 hours; distinct customer devices over 24 hours | Flink | Flink computes v2 window features into the feature journal topic; online and offline stores follow the [roadmap build order](roadmap#feature-store-build-order) |
 | Long history | 7- and 30-day counts and amounts per customer and method | DP3 daily Spark batch over Silver, materialized into Feast | Planned |
 
 Labels, scenario and oracle fields, and anything that happens after the attempt (decision, outcome, payment status) are never features.
