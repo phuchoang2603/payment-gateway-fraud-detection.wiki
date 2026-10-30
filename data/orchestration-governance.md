@@ -4,17 +4,17 @@ Argo Workflows orchestrates the finite data pipelines; OpenMetadata is the catal
 
 ## Workflows
 
-All templates live in the [`data-pipelines` chart](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/cd3ff7257ab28d50a0d86e4920cbdab2c370ea9e/infra/charts/data-pipelines) in the `data` namespace.
+All templates live in the [`data-pipelines` chart](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/78765df582f5411a8bf376e774a2f70cb7eb246d/infra/charts/data-pipelines) in the `data` namespace.
 
 | Workflow | Stages | Status |
 |---|---|---|
 | `generate-historical` | Shards in parallel → publish | Done; prod renders only this template |
-| `dp1-bronze` (historical or Kafka mode) | Spark ingest → ClickHouse checks → OpenMetadata publish | In progress (PR #102) |
-| `dp2-silver` | Spark curate → ClickHouse checks → OpenMetadata publish | In progress (PR #102) |
+| `dp1-bronze` (historical or Kafka mode) | Spark ingest to an audit branch → ClickHouse checks on the branch → publish branch to main → OpenMetadata publish | In progress (PR #102) |
+| `dp2-silver` | Spark curate to an audit branch → ClickHouse checks on the branch → publish branch to main → OpenMetadata publish | In progress (PR #102) |
 | `dp3-features` | Spark features → checks → publish | Planned |
 | `maintain-lakehouse`, `dp2-benchmark` | Single on-demand stage | In progress (PR #102) |
 
-Each pipeline stage retries only on execution errors, never on failed data checks, and each workflow holds a mutex so one writer per pipeline runs at a time. Scheduled Kafka-mode ingestion exists as a suspended CronWorkflow. Pending: screenshots of each pipeline graph and run, taken after the first dev run.
+Bronze and Silver use write-audit-publish: a run's rows stay on its `audit-<workflow>` Iceberg branch until every check passes, so DP2 and other readers of `main` never see unaudited data, and a failed run leaves its branch for diagnosis. Each pipeline stage retries only on execution errors, never on failed data checks, and each workflow holds a mutex so one writer per pipeline runs at a time. Scheduled Kafka-mode ingestion exists as a suspended CronWorkflow. Pending: screenshots of each pipeline graph and run, taken after the first dev run.
 
 ### Spark sizing and placement
 
@@ -27,7 +27,7 @@ Prod Spark applications run on the `aws-cpu-burst` spot pool that the generator 
 
 ## Data products and contracts
 
-Each data product lives in one folder under [`contracts/data-products/`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/cd3ff7257ab28d50a0d86e4920cbdab2c370ea9e/contracts/data-products): an [ODPS](https://github.com/bitol-io/open-data-product-standard) descriptor `product.odps.yaml` and one [ODCS](https://github.com/bitol-io/open-data-contract-standard) contract per output port. Contracts are the authoritative schema, field meanings and quality rules; product, contract and dataset versions are independent.
+Each data product lives in one folder under [`contracts/data-products/`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/78765df582f5411a8bf376e774a2f70cb7eb246d/contracts/data-products): an [ODPS](https://github.com/bitol-io/open-data-product-standard) descriptor `product.odps.yaml` and one [ODCS](https://github.com/bitol-io/open-data-contract-standard) contract per output port. Contracts are the authoritative schema, field meanings and quality rules; product, contract and dataset versions are independent.
 
 | Product | Ports | Reference |
 |---|---|---|
@@ -35,7 +35,7 @@ Each data product lives in one folder under [`contracts/data-products/`](https:/
 | `bronze-payments` | `payment-events`, `fraud-labels`, `rejected-records` | [payment events](payment-events), [fraud labels](fraud-labels), [rejected records](rejected-records) |
 | `silver-payments` | `payment-events`, `attempts`, `labels`, `rejected-events` | [payment events](payment-events), [attempts](attempts), [labels](labels), [rejected events](rejected-events) |
 
-Each contract has a generated reference under [`products/<product>/`](products). CI lints every descriptor and contract with the pinned native tools and diffs each reference against a fresh export (`bash scripts/ci-checks.sh contracts`). Regenerate a reference with the export command in [`scripts/ci-checks.sh`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/cd3ff7257ab28d50a0d86e4920cbdab2c370ea9e/scripts/ci-checks.sh) after changing a contract.
+Each contract has a generated reference under [`products/<product>/`](products). CI lints every descriptor and contract with the pinned native tools and diffs each reference against a fresh export (`bash scripts/ci-checks.sh contracts`). Regenerate a reference with the export command in [`scripts/ci-checks.sh`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/78765df582f5411a8bf376e774a2f70cb7eb246d/scripts/ci-checks.sh) after changing a contract.
 
 Historical source contracts describe schema and meaning only. Bronze and Silver contracts carry executable ClickHouse SQL quality rules, each returning a violation count that must be zero; the batch package turns them into native OpenMetadata test cases.
 
