@@ -2,7 +2,7 @@
 
 Status of each capability, grouped like the course rubric. **Done** means implemented and exercised with recorded results on the linked page; **in progress** means implementation is under review; **planned** means designed but not built. Course tools are replaced by platform equivalents where noted (Argo Workflows for Airflow, OpenMetadata for DataHub, Kubeflow Model Registry for MLflow, GitHub Actions for Jenkins).
 
-The active plan is the OpenSpec change [`rebuild-generation-to-silver`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9c879ae191c277c851692ebcb6313aa666c8d6a6/openspec/changes/rebuild-generation-to-silver/proposal.md).
+The active plan is the OpenSpec change [`rebuild-generation-to-silver`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/f8db7cb6179d4ee98d9fed26fd59087a460b81bd/openspec/changes/rebuild-generation-to-silver/proposal.md).
 
 ## Data platform
 
