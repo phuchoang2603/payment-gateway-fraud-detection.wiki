@@ -11,7 +11,7 @@ GitOps deploys the same application charts to dev and prod. CI publishes a compl
 
 *   The roots are `infra/argocd/dev/root.yaml` and `infra/argocd/prod/root.yaml`. Each release records one chart source revision and per-service image tags in `infra/argocd/app-of-apps/release.yaml`.
 *   Images carry `pr-<number>-<full-sha>` or `main-<full-sha>` tags. The release planner (`scripts/release.py`) compares each image's build paths (`.github/service-images.json`) against its last deployed commit and rebuilds only changed images; unchanged images keep their tags, and an unreachable recorded commit counts as changed. Chart-only releases reuse every tag.
-*   Publication waits for all affected image builds and skips a superseded source revision. There are no image-pin commits or mutable `latest` tags.
+*   Publication waits for all affected image builds and for every other workflow run on the same commit and event (CI, Go CI, Python CI and any added later) to succeed, for dev and prod alike; a failed or cancelled check stops the release. It skips a superseded source revision. There are no image-pin commits or mutable `latest` tags.
 *   Bootstrap: create the `payment-gateway` namespace and its Doppler token, then apply the AppProject and the environment root once.
 
 ## Applications
@@ -58,4 +58,4 @@ The gateway chart sets `terminationGracePeriodSeconds: 30` to cover the 10 s dra
 
 ## Gateway verification
 
-The 2026-10-23 acceptance run against prod is recorded in the [gateway verification evidence](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/a753980a22b4db0e05c6f06f2ecc792d108739ee/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md): synthetic tokenization; approve, risk-decline, processor-decline, timeout-then-recovery and expiry paths; decline-then-approve through the hosted page with signed webhooks; Redis fallback; Connect restart and Kafka outage catch-up; byte-equal topic payloads; and the ledger lifecycle check. A short smoke run does not establish the monthly availability objective or the nominal load target.
+The 2026-10-23 acceptance run against prod is recorded in the [gateway verification evidence](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b6e52ab13e010d95acad81b6fa9268cdb3cfa4b9/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md): synthetic tokenization; approve, risk-decline, processor-decline, timeout-then-recovery and expiry paths; decline-then-approve through the hosted page with signed webhooks; Redis fallback; Connect restart and Kafka outage catch-up; byte-equal topic payloads; and the ledger lifecycle check. A short smoke run does not establish the monthly availability objective or the nominal load target.
