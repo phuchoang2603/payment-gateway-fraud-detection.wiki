@@ -46,7 +46,7 @@ The `silver_attempt_amount_context` rule joins every `attempt_started` event wit
 
 The initial `auto` join hit its 800,000,000-byte join limit. In ClickHouse 26.10.2, `max_bytes_in_join` is a hard cap, while `max_bytes_before_external_join` controls spilling. Adding a 400 MB spill threshold got past that cap but still exhausted the server's 3.4 GiB memory limit after 391.852 seconds. Reducing concurrency and block size alone did not keep the hash join's late memory peak low enough; that diagnostic was cancelled. The final implementation uses external sort-merge instead.
 
-The settings in [`openmetadata/checks.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4b41fb5d8f80e8037ab6f486adf48456eb942dfb/src/data-pipeline/openmetadata/openmetadata/checks.py) apply to every contract check:
+The settings in [`openmetadata/checks.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/3fce9963dec406b3b8be1d74aeabe9c8d7fa193f/src/data-pipeline/openmetadata/openmetadata/checks.py) apply to every contract check:
 
 ```sql
 SETTINGS
