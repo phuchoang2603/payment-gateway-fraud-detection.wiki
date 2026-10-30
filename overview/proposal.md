@@ -13,7 +13,7 @@ The same system produces the data for the platform: payment lifecycle events fro
 | attempt context (inside `attempt_started`) | one payment attempt | customer and merchant IDs, order total and items, shipping address fingerprint, payment-method fingerprint, device fingerprint, IP network and country, user agent, client `attempted_at` | Edge checkout and Payments |
 | `silver.attempts` | one payment attempt | `payment_id`, `attempt_id`, `customer_id`, `merchant_id`, `payment_method_fingerprint`, `amount_minor`, `started_at`, `attempted_at`, decision, outcome, payment status | DP2 Silver (in progress) |
 
-Event and label contracts: [payment events](payment-events), [fraud labels](fraud-labels). Protobuf wire contracts live under [`contracts/payments/v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/78765df582f5411a8bf376e774a2f70cb7eb246d/contracts/payments/v1).
+Event and label contracts: [payment events](payment-events), [fraud labels](fraud-labels). Protobuf wire contracts live under [`contracts/payments/v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9b1d5e282508392fa41f17ff851e9fb403a45189/contracts/payments/v1).
 
 ## How the required data problems show up
 
