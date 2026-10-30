@@ -2,8 +2,8 @@
 
 The offline path turns a reproducible synthetic history into curated tables. The historical generator writes immutable per-day Parquet datasets to object storage, standing in for an export from another department; DP1 ingests them into Bronze, DP2 curates Silver, and DP3 (planned) computes offline features. Each data problem the generator introduces is solved by a pipeline stage.
 
-*   Generator code: [`src/data-pipeline/simulator/simulator`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/f8db7cb6179d4ee98d9fed26fd59087a460b81bd/src/data-pipeline/simulator/simulator) (`world.py`, `lifecycle.py`, `historical.py`, `store.py`).
-*   Pipeline status: **in progress** in [PR #102](https://github.com/phuchoang2603/payment-gateway-fraud-detection/pull/102), designed by the [`rebuild-generation-to-silver`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/f8db7cb6179d4ee98d9fed26fd59087a460b81bd/openspec/changes/rebuild-generation-to-silver/design.md) change. Each pipeline is an Argo workflow with a Spark stage and a checks stage (Spark job → ClickHouse SQL checks), and an exit handler that publishes the run to OpenMetadata; see [orchestration and governance](orchestration-governance).
+*   Generator code: [`src/data-pipeline/simulator/simulator`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4a3777086e8b3c413ffeb4ddf7930e67086cf559/src/data-pipeline/simulator/simulator) (`world.py`, `lifecycle.py`, `historical.py`, `store.py`).
+*   Pipeline status: **in progress** in [PR #102](https://github.com/phuchoang2603/payment-gateway-fraud-detection/pull/102), designed by the [`rebuild-generation-to-silver`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4a3777086e8b3c413ffeb4ddf7930e67086cf559/openspec/changes/rebuild-generation-to-silver/design.md) change. Each pipeline is an Argo workflow with a Spark stage and a checks stage (Spark job → ClickHouse SQL checks), and an exit handler that publishes the run to OpenMetadata; see [orchestration and governance](orchestration-governance).
 
 ## Data problems and how they are solved
 

@@ -4,7 +4,7 @@ Argo Workflows orchestrates the finite data pipelines; OpenMetadata is the catal
 
 ## Workflows
 
-All templates live in the [`data-pipelines` chart](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/f8db7cb6179d4ee98d9fed26fd59087a460b81bd/infra/charts/data-pipelines) in the `data` namespace.
+All templates live in the [`data-pipelines` chart](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4a3777086e8b3c413ffeb4ddf7930e67086cf559/infra/charts/data-pipelines) in the `data` namespace.
 
 | Workflow | Stages | Status |
 |---|---|---|
@@ -20,14 +20,14 @@ Each pipeline stage retries only on execution errors, never on failed data check
 
 Prod Spark applications run on the `aws-cpu-burst` spot pool that the generator uses, through `spark.nodeSelector` on driver and executor pods. The pool has 12 nodes of 4 vCPU and 16 GiB (about 3.5 vCPU and 14 GiB allocatable) and a 40 GiB root volume. Spark steps retry like the generator (limit 10, `Always`), and executors decommission gracefully, so a spot loss costs one retry; every stage is idempotent.
 
-*   **Large jobs (prod Bronze historical, Silver, analytics, maintenance):** 11 executors of 3 cores, 10 GiB and 2 GiB overhead, one per node, with the 12th node for a 1-core driver. The pool allows only `large` and `xlarge` instances, so 12 xlarge nodes are its whole 48 vCPU limit; after Talos reservations and DaemonSets an xlarge has 3,270m CPU and about 12.9 GiB for pods, which fits one 3-core executor but not a 4-core one. Shuffle partitions are 1,024, set by the batch session's `SPARK_SHUFFLE_PARTITIONS` default (the chart's `shufflePartitions` does not reach the session); the v19 Bronze write shuffles about 217 GB, so that is about 210 MB per partition before AQE coalesces them (advisory 128 MB). Historical read parallelism is set by the file splits (about 1,000 at 128 MB for v19), not by the executor count. Executors request 24 GiB of ephemeral storage, not 40 GiB, because the root volume must also hold the Spark image and shuffle spill.
+*   **Large jobs (prod Bronze historical, Silver, analytics, maintenance):** 11 executors of 3 cores, 3.5 GiB and 1.5 GiB overhead, one per node, with the 12th node for a 1-core driver. The pool allows only `large` and `xlarge` instances, so 12 xlarge nodes are its whole 48 vCPU limit; after Talos reservations and DaemonSets an xlarge has 3,270m CPU for pods, which fits one 3-core executor but not a 4-core one. Shuffle disk is the binding limit: the v19 Bronze write shuffles about 217 GB into 24 GiB of ephemeral storage per executor, which fits only when all 11 executors run. The 5 GiB executor fits an 8 GiB c-family xlarge, so 32 GiB r-family spot nodes cannot use up the pool's 192 GiB memory limit before it reaches 12 nodes. Shuffle partitions are 1,024, set by the batch session's `SPARK_SHUFFLE_PARTITIONS` default (the chart's `shufflePartitions` does not reach the session); the v19 Bronze write shuffles about 217 GB, so that is about 210 MB per partition before AQE coalesces them (advisory 128 MB). Historical read parallelism is set by the file splits (about 1,000 at 128 MB for v19), not by the executor count. Executors request 24 GiB of ephemeral storage, not 40 GiB, because the root volume must also hold the Spark image and shuffle spill.
 *   **Kafka mode (dev and prod):** one executor with 3 cores and 3 shuffle partitions. The Spark Kafka source makes one task per topic partition, and `payments.events.v1` and `fraud.labels.v1` each have 3 partitions, so `bronze.kafka.partitions` must follow the Kafka chart's topic partitions.
 *   **Dev:** one executor per job, 2 cores and 16 shuffle partitions, sized to fit one dev node; v18 is 112 MB.
 *   **Shared pool:** the generator and the Spark jobs need the same 12 nodes, so they should not run at the same time. The first v19 run records each phase's tasks and time in its report, which confirms or lowers the large executor count.
 
 ## Data products and contracts
 
-Each data product lives in one folder under [`contracts/data-products/`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/f8db7cb6179d4ee98d9fed26fd59087a460b81bd/contracts/data-products): an [ODPS](https://github.com/bitol-io/open-data-product-standard) descriptor `product.odps.yaml` and one [ODCS](https://github.com/bitol-io/open-data-contract-standard) contract per output port. Contracts are the authoritative schema, field meanings and quality rules; product, contract and dataset versions are independent.
+Each data product lives in one folder under [`contracts/data-products/`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4a3777086e8b3c413ffeb4ddf7930e67086cf559/contracts/data-products): an [ODPS](https://github.com/bitol-io/open-data-product-standard) descriptor `product.odps.yaml` and one [ODCS](https://github.com/bitol-io/open-data-contract-standard) contract per output port. Contracts are the authoritative schema, field meanings and quality rules; product, contract and dataset versions are independent.
 
 | Product | Ports | Reference |
 |---|---|---|
@@ -35,7 +35,7 @@ Each data product lives in one folder under [`contracts/data-products/`](https:/
 | `bronze-payments` | `payment-events`, `fraud-labels`, `rejected-records` | [payment events](payment-events), [fraud labels](fraud-labels), [rejected records](rejected-records) |
 | `silver-payments` | `payment-events`, `attempts`, `labels`, `rejected-events` | [payment events](payment-events), [attempts](attempts), [labels](labels), [rejected events](rejected-events) |
 
-Each contract has a generated reference under [`products/<product>/`](products). CI lints every descriptor and contract with the pinned native tools and diffs each reference against a fresh export (`bash scripts/ci-checks.sh contracts`). Regenerate a reference with the export command in [`scripts/ci-checks.sh`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/f8db7cb6179d4ee98d9fed26fd59087a460b81bd/scripts/ci-checks.sh) after changing a contract.
+Each contract has a generated reference under [`products/<product>/`](products). CI lints every descriptor and contract with the pinned native tools and diffs each reference against a fresh export (`bash scripts/ci-checks.sh contracts`). Regenerate a reference with the export command in [`scripts/ci-checks.sh`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4a3777086e8b3c413ffeb4ddf7930e67086cf559/scripts/ci-checks.sh) after changing a contract.
 
 Historical source contracts describe schema and meaning only. Bronze and Silver contracts carry executable ClickHouse SQL quality rules, each returning a violation count that must be zero; the batch package turns them into native OpenMetadata test cases.
 
