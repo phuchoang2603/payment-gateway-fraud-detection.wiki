@@ -22,11 +22,11 @@ GitOps deploys the same application charts to dev and prod. CI publishes a compl
 | `kafka` | `payment-gateway` | Kafka, Debezium Connect, Karapace and topic declarations |
 | `fraud-features` | `data` | Flink job, Feast writer and server, Feast Redis |
 | `live-traffic` | `data` | Live simulator |
-| `data-pipelines` | `data` | Generator and pipeline WorkflowTemplates |
-| `metadata-integrations` | `data` | Catalog connections and discovery |
-| `lakehouse-integration` | `data` | Polaris registration, StarRocks external catalog and reader, Iceberg storage secret |
+| `data-pipelines` | `data` | Generator and pipeline WorkflowTemplates; OpenMetadata connections, the register job and on-demand discovery |
+| `clickhouse` | `data` | ClickHouse instance, its users from Doppler, Service and the `langfuse` setup Job |
+| `lakehouse` | `data` | Polaris REST catalog with its PostgreSQL store, signing keys and Iceberg storage secret; the `lakehouse` warehouse registration; ClickHouse `lakehouse` DataLakeCatalog |
 
-Prod currently runs the gateway services with their databases, Redis and Kafka, plus the `data-pipelines` chart for the generator only. Live traffic, Flink/Feast, metadata integrations and the Bronze/Silver pipelines are disabled there. Application pods are stateless; Postgres and the authorization and Feast Redis instances own the persistent volumes.
+The prod release enables every application except `live-traffic` and `fraud-features`: the gateway services with their databases, Redis and Kafka; `data-pipelines` with the generator, Bronze, Silver, analytics and maintenance workflows, with the OpenMetadata connections and register job; `clickhouse`; and `lakehouse`. Prod is not bootstrapped yet, so this describes its release configuration. Application pods are stateless; Postgres and the authorization and Feast Redis instances own the persistent volumes.
 
 ## Runtime configuration
 
@@ -58,4 +58,4 @@ The gateway chart sets `terminationGracePeriodSeconds: 30` to cover the 10 s dra
 
 ## Gateway verification
 
-The 2026-10-23 acceptance run against prod is recorded in the [gateway verification evidence](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c99258add564a7cb12e083311a13848fd80be9c3/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md): synthetic tokenization; approve, risk-decline, processor-decline, timeout-then-recovery and expiry paths; decline-then-approve through the hosted page with signed webhooks; Redis fallback; Connect restart and Kafka outage catch-up; byte-equal topic payloads; and the ledger lifecycle check. A short smoke run does not establish the monthly availability objective or the nominal load target.
+The 2026-10-23 acceptance run against prod is recorded in the [gateway verification evidence](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4a1ea1870cf9973a2628c8240cb5a1b82f0e09c2/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md): synthetic tokenization; approve, risk-decline, processor-decline, timeout-then-recovery and expiry paths; decline-then-approve through the hosted page with signed webhooks; Redis fallback; Connect restart and Kafka outage catch-up; byte-equal topic payloads; and the ledger lifecycle check. A short smoke run does not establish the monthly availability objective or the nominal load target.

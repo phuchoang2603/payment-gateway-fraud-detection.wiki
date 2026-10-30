@@ -2,7 +2,7 @@
 
 Status of each capability, grouped like the course rubric. **Done** means implemented and exercised with recorded results on the linked page; **in progress** means implementation is under review; **planned** means designed but not built. Course tools are replaced by platform equivalents where noted (Argo Workflows for Airflow, OpenMetadata for DataHub, Kubeflow Model Registry for MLflow, GitHub Actions for Jenkins).
 
-The active plan is the OpenSpec change [`rebuild-generation-to-silver`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c99258add564a7cb12e083311a13848fd80be9c3/openspec/changes/rebuild-generation-to-silver/proposal.md).
+The active plan is the OpenSpec change [`rebuild-generation-to-silver`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4a1ea1870cf9973a2628c8240cb5a1b82f0e09c2/openspec/changes/rebuild-generation-to-silver/proposal.md).
 
 ## Data platform
 
@@ -13,7 +13,7 @@ The active plan is the OpenSpec change [`rebuild-generation-to-silver`](https://
 | Online generator | Late arrivals and streaming duplicates | [Online data](online) | Done; see [evidence](online#evidence) |
 | Spark jobs | Baseline, skew, schema evolution, duplicates, integrated into pipelines | [Offline data](offline) | In progress |
 | Flink jobs | Baseline, late arrivals, duplicates, windows, dead-letter topic; output ends at the feature journal topic | [Online data](online) | Done except a Flink UI metrics-panel capture; see [evidence](online#evidence) |
-| Storage | Lakehouse compaction, partitioning, Z-order; warehouse indexing | [Storage](storage) | Planned |
+| Storage | Lakehouse compaction, partitioning, Z-order; ClickHouse warehouse indexing (`ORDER BY`, skip indexes) | [Storage](storage) | Planned |
 | Orchestration | DP1 (raw → Bronze), DP2 (Bronze → Silver/Gold), DP3 (offline features), each with ingest and validate stages | [Orchestration and governance](orchestration-governance) | DP1/DP2 in progress; DP3 planned |
 | Governance | Lineage and validation for DP1–DP3 in the catalog | [Orchestration and governance](orchestration-governance) | In progress |
 | Schemas | SCD2 dimensions, `feat_` tables with `event_timestamp`/`created`, naming conventions, relationships | [Offline data](offline) | Planned |
@@ -40,7 +40,7 @@ Feast is built as one change after Bronze and Silver merge. Until then the strea
 5.  **Materialization.** An Argo workflow runs `feast materialize-incremental` from the offline store into Redis after each DP3 run, so batch features reach the online store.
 6.  **TTL and feature services.** Each feature view gets a TTL equal to its longest window plus the expected pipeline delay, with the reason recorded on the [feature store](feature-store) page. A versioned `FeatureService` (for example `fraud_model_v1`) names the features a model uses; training and Go Fraud both request it.
 7.  **Natural keys.** Feature views key on integration-scoped customer and payment-method IDs instead of the current synthetic snapshot key, so offline joins with labels are direct. Go Fraud's feature client moves to the new views and feature service in the same change.
-8.  **Governance.** OpenMetadata's native Flink pipeline connector, run from `metadata-integrations` against the JobManager REST API, records the streaming job and its runs. If it does not resolve Kafka lineage for the PyFlink job, a deploy-time step publishes `payments.events.v1` → streaming job → feature journal and reject topics with the OpenMetadata SDK, as Bronze and Silver do. Feast has no OpenMetadata connector, so the governed assets are the `feat_` tables with DP3 lineage from Silver. Neither the Flink job nor Feast embeds the SDK, so a catalog outage cannot affect feature computation.
+8.  **Governance.** OpenMetadata's native Flink pipeline connector, run from `data-pipelines` against the JobManager REST API, records the streaming job and its runs. If it does not resolve Kafka lineage for the PyFlink job, a deploy-time step publishes `payments.events.v1` → streaming job → feature journal and reject topics with the OpenMetadata SDK, as Bronze and Silver do. Feast has no OpenMetadata connector, so the governed assets are the `feat_` tables with DP3 lineage from Silver. Neither the Flink job nor Feast embeds the SDK, so a catalog outage cannot affect feature computation.
 
 ## LLM and agent platform
 
@@ -58,6 +58,14 @@ Feast is built as one change after Bronze and Silver merge. Until then the strea
 | Infrastructure as code | Cluster and cloud provisioning, configuration | [Infrastructure](infra) | Done (platform repository) |
 | Observability | Metrics, logs and traces for services | [Observability](observability) | Done for Go services |
 | Security | Central secrets, service-to-service authorization | [Security](security) | Done |
+
+## Next steps
+
+*   **Silver reads only validated Bronze.** Bronze checks set an Iceberg `validated` tag on the checked snapshot, and Silver reads that tag instead of the current snapshot. Today a standalone `dp2-silver` run can consume a Bronze snapshot that failed its checks; the Kafka cron is gated by step order.
+
+*   **OpenMetadata contracts and products.** Import ODCS contracts when OpenMetadata's importer accepts ODCS v3 as written (blocked on 2.0.6), and publish data products then.
+
+*   **Bronze and Silver evidence (prod v19).** Screenshots and recorded results are open tasks in `openspec/changes/rebuild-generation-to-silver/tasks.md`, section 12.
 
 ## Limits
 
