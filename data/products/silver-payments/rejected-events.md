@@ -42,6 +42,7 @@ Synthetic data only. A payment appears here completely or not at all.
 |  source | string | *historical or kafka*<br />• `required` |
 |  integration\_id | string | *Integration namespace of the payment.*<br />• `required` |
 |  payment\_id | string | *Rejected payment identity.*<br />• `required` |
+|  partition\_day | date | *The payment\_day of a rejected event or attempt, or the availability day of a rejected label; the day whose run rewrites the row.*<br />• `required` |
 |  row\_json | string | *Row content as JSON.*<br />• `required` |
 |  \_run\_id | string | *Silver run that rejected the row.*<br />• `required` |
 

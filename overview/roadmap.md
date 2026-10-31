@@ -2,7 +2,7 @@
 
 Status of each capability, grouped like the course rubric. **Done** means implemented and exercised with recorded results on the linked page; **in progress** means implementation is under review; **planned** means designed but not built. Course tools are replaced by platform equivalents where noted (Argo Workflows for Airflow, OpenMetadata for DataHub, Kubeflow Model Registry for MLflow, GitHub Actions for Jenkins).
 
-The active plan is the OpenSpec change [`rebuild-generation-to-silver`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/67474e98e36e7ef8b053f1736e8075d9988e129e/openspec/changes/rebuild-generation-to-silver/proposal.md).
+The active plan is the OpenSpec change [`rebuild-generation-to-silver`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/79312ad3c4f08f25012af6ba0f718ffa8aa61730/openspec/changes/rebuild-generation-to-silver/proposal.md).
 
 ## Data platform
 
@@ -15,7 +15,7 @@ The active plan is the OpenSpec change [`rebuild-generation-to-silver`](https://
 | Flink jobs | Baseline, late arrivals, duplicates, windows, dead-letter topic; output ends at the feature journal topic | [Online data](online) | Done except a Flink UI metrics-panel capture; see [evidence](online#evidence) |
 | Storage | Lakehouse compaction, partitioning, Z-order; ClickHouse warehouse indexing (`ORDER BY`, skip indexes) | [Storage](storage) | In progress; marts and benchmark implemented, v19 evidence pending |
 | Orchestration | DP1 (raw → Bronze), DP2 (Bronze → Silver/Gold), DP3 (offline features), each with ingest and validate stages | [Orchestration and governance](orchestration-governance) | DP1/DP2 in progress; DP3 implemented, runs pending |
-| Incremental curation | DP2 takes `mode=historical\|incremental`: it recomputes only payments named by Bronze rows appended since its last run. DP3 takes a day range and overwrites only those days, so the daily run and a backfill are the same job; CI checks daily runs against one backfill | [Offline data](offline) | DP2 done (`a753980`); DP3 implemented, prod run pending |
+| Incremental curation | Silver and Gold take a day range and overwrite only those days, so the daily run and a backfill are the same job; CI checks daily runs against one backfill for both | [Offline data](offline) | Implemented; prod backfill pending |
 | Governance | Lineage and validation for DP1–DP3 in the catalog | [Orchestration and governance](orchestration-governance) | In progress |
 | Schemas | SCD2 dimensions, `feat_` tables with `event_timestamp`/`created`, naming conventions, relationships | [Offline data](offline) | In progress; ER export pending |
 

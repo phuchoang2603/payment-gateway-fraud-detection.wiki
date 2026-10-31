@@ -40,6 +40,7 @@ Synthetic data only. Outcome pending means the processor result has not arrived 
 |  integration\_id | string | *Integration namespace of the payment.*<br />• `required` |
 |  payment\_id | string | *Payment aggregate identity.*<br />• `required` |
 |  attempt\_id | string | *Attempt identity unique within the payment.*<br />• `required` |
+|  payment\_day | date | *UTC day of the payment's first event. Every event of a payment occurs within its expiry, so a Silver run overwrites whole payment days.*<br />• `required` |
 |  merchant\_id | string | *Gateway merchant identity from the AttemptStarted context.* |
 |  customer\_id | string | *Gateway customer identity from the AttemptStarted context.* |
 |  payment\_method\_type | string | *Payment method category.* |
