@@ -48,7 +48,7 @@ Synthetic data only. The profile is observed from attempt\_started contexts, so 
 |  shipping\_postal\_code | string | *Shipping postal code of the checkout.* |
 |  shipping\_address\_fingerprint | string | *Synthetic fingerprint of the shipping address.* |
 |  familiar\_device\_fingerprints | array | *Sorted devices the customer used on at least two attempts in the 90 days up to and including the version's attempt.* |
-|  profile\_hash | string | *SHA-256 over the JSON of every tracked attribute.*<br />• `required` |
+|  profile\_hash | string | *SHA-256 over the JSON of the tracked attributes and an XOR fingerprint (xxhash64) of the familiar devices; it changes exactly when a version opens.*<br />• `required` |
 |  valid\_from\_ts | timestamp | *started\_at of the attempt that opened the version.*<br />• `required` |
 |  valid\_to\_ts | timestamp | *valid\_from\_ts of the next version; null for the current version.* |
 |  is\_current | boolean | *True only for the version with valid\_to\_ts null.*<br />• `required` |
