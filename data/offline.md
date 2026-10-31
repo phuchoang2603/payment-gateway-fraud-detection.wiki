@@ -1,9 +1,9 @@
 # Offline data
 
-The offline path turns a reproducible synthetic history into curated tables. The historical generator writes immutable per-day Parquet datasets to object storage, standing in for an export from another department; DP1 ingests them into Bronze, DP2 curates Silver, and DP3 (planned) computes offline features. Each data problem the generator introduces is solved by a pipeline stage.
+The offline path turns a reproducible synthetic history into curated tables. The historical generator writes immutable per-day Parquet datasets to object storage, standing in for an export from another department; DP1 ingests them into Bronze, DP2 curates Silver, and DP3 computes gold features, a customer dimension, labels and ClickHouse marts. Each data problem the generator introduces is solved by a pipeline stage.
 
-*   Generator code: [`src/data-pipeline/simulator/simulator`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/f3c4fe7ae391a5414cf4e7bee6ac12837364e610/src/data-pipeline/simulator/simulator) (`world.py`, `lifecycle.py`, `historical.py`, `store.py`).
-*   Pipeline code merged in [PR #102](https://github.com/phuchoang2603/payment-gateway-fraud-detection/pull/102); prod Bronze and Silver are published; complete Silver validation remains open under the [`rebuild-generation-to-silver`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/f3c4fe7ae391a5414cf4e7bee6ac12837364e610/openspec/changes/rebuild-generation-to-silver/design.md) change. Each pipeline is an Argo workflow that writes, audits and publishes: the Spark stage writes to an audit branch of each Iceberg table, the checks stage runs the ClickHouse SQL checks against that branch, and normally only when every check passes does `publish-tables` fast-forward the tables' main branch. An exit handler publishes the run to OpenMetadata; see [orchestration and governance](orchestration-governance).
+*   Generator code: [`src/data-pipeline/simulator/simulator`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b500b61590b8eca04911291c581363e41005ed3b/src/data-pipeline/simulator/simulator) (`world.py`, `lifecycle.py`, `historical.py`, `store.py`).
+*   Pipeline code merged in [PR #102](https://github.com/phuchoang2603/payment-gateway-fraud-detection/pull/102); prod Bronze and Silver are published; complete Silver validation remains open under the [`rebuild-generation-to-silver`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b500b61590b8eca04911291c581363e41005ed3b/openspec/changes/rebuild-generation-to-silver/design.md) change. Each pipeline is an Argo workflow that writes, audits and publishes: the Spark stage writes to an audit branch of each Iceberg table, the checks stage runs the ClickHouse SQL checks against that branch, and normally only when every check passes does `publish-tables` fast-forward the tables' main branch. An exit handler publishes the run to OpenMetadata; see [orchestration and governance](orchestration-governance).
 
 ## Data problems and how they are solved
 
@@ -30,7 +30,7 @@ Both were checked by reading the manifest and Parquet files back from storage: n
 
 ### Generation and reruns
 
-[`historical-dev.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/f3c4fe7ae391a5414cf4e7bee6ac12837364e610/src/data-pipeline/simulator/configs/historical-dev.yaml) and [`historical-full.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/f3c4fe7ae391a5414cf4e7bee6ac12837364e610/src/data-pipeline/simulator/configs/historical-full.yaml) define dates, entity counts, skew, duplicates, schema changes and the output root. The chart supplies `SIMULATOR_CONFIG`, `GENERATOR_MODE`, `SHARD_INDEX`, `SHARD_COUNT`, `GENERATOR_WORKERS` and `GENERATOR_CONTRACTS`; credentials come from Secrets.
+[`historical-dev.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b500b61590b8eca04911291c581363e41005ed3b/src/data-pipeline/simulator/configs/historical-dev.yaml) and [`historical-full.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b500b61590b8eca04911291c581363e41005ed3b/src/data-pipeline/simulator/configs/historical-full.yaml) define dates, entity counts, skew, duplicates, schema changes and the output root. The chart supplies `SIMULATOR_CONFIG`, `GENERATOR_MODE`, `SHARD_INDEX`, `SHARD_COUNT`, `GENERATOR_WORKERS` and `GENERATOR_CONTRACTS`; credentials come from Secrets.
 
 Submit `argo submit -n data --from workflowtemplate/generate-historical`. Shards write per-day Parquet parts, split into `.v2` and `.v3` event files, followed by `_day.json` completion markers. `config.json` pins the configuration and generator digest; `manifest.json` publishes the final inventory and totals. Reruns skip complete days, regenerate incomplete days and refuse changed inputs or an already published version.
 
@@ -70,7 +70,7 @@ Incremental curation succeeded, but this rerun does not demonstrate new-data pro
 
 ### Remaining optimization evidence
 
-Benchmarks are deferred. Track execution and screenshots in the [open checklist](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/f3c4fe7ae391a5414cf4e7bee6ac12837364e610/openspec/changes/rebuild-generation-to-silver/tasks.md); keep the change open until verification and evidence are complete.
+Benchmarks are deferred. Track execution and screenshots in the [open checklist](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b500b61590b8eca04911291c581363e41005ed3b/openspec/changes/rebuild-generation-to-silver/tasks.md); keep the change open until verification and evidence are complete.
 
 | Coursework requirement | Evidence still needed |
 |---|---|
@@ -88,8 +88,36 @@ Event logs live under `runs/payment-gateway/spark-events/` in each environment's
 
 ### DP3: offline features
 
-**Planned.** A daily Spark batch over Silver computes point-in-time features per customer and payment method, including the long 7- and 30-day windows that the streaming path does not keep, and materializes them into Feast. See [feature store](feature-store).
+The `dp3-gold` workflow reads Silver at its published snapshots and writes, through write-audit-publish, four gold Iceberg tables and two ClickHouse marts. Code: [`batch/gold/features.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b500b61590b8eca04911291c581363e41005ed3b/src/data-pipeline/batch/batch/gold/features.py), [`batch/gold/windows.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b500b61590b8eca04911291c581363e41005ed3b/src/data-pipeline/batch/batch/gold/windows.py), [`batch/gold/marts.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b500b61590b8eca04911291c581363e41005ed3b/src/data-pipeline/batch/batch/gold/marts.py); definition: [`fraud-history-batch-v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b500b61590b8eca04911291c581363e41005ed3b/contracts/features/fraud-history-batch-v1.yaml); design: [`dp3-features-and-marts`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b500b61590b8eca04911291c581363e41005ed3b/openspec/changes/dp3-features-and-marts/design.md).
+
+*   **Features at daily anchors.** `feat_customer_daily` and `feat_payment_method_daily` hold 7- and 30-day counts, amounts, decided and declined counts, decline rates and distinct counts at each UTC midnight `s`, over attempts with `s − window <= coalesce(attempted_at, started_at) < s` and `started_at < s` (outcome counts also need `outcome_at < s`). A row is written only where a value changes, so the value at time `t` is the entity's latest row with `event_timestamp <= t`, and an entity with no such row is unknown. A window's columns are null until Silver covers the whole window. Anchors stop at the day of the pinned `silver.attempts` commit, and `created` is that commit's time.
+*   **Shared window engine.** `batch.gold.windows.change_points` computes these rows from attempt intervals and takes the anchor rule as a parameter: `DailyAnchors` here, `ExactAnchors` for exact change instants.
+*   **Customer dimension.** `dim_customer` is an SCD2 over the observed profile: buyer ID, account creation time, shipping address and the sorted devices used at least twice in the 90 days up to each attempt. A version opens at the first attempt that changes the profile; `valid_to_ts` is the next version's `valid_from_ts`, null for the current version.
+*   **Labels.** `label_attempt` keeps the earliest linked label per attempt and source, with `event_timestamp` equal to the attempt time and `label_available_at` for the training cutoff.
+*   **Marts.** ClickHouse builds `marts.fact_payment_attempt` and `marts.fact_merchant_day` from the lakehouse over a rolling 180-day window into staging tables; the checks audit staging, then publish swaps it in. See [storage](storage#warehouse-indexing).
+*   **Modes.** `mode=historical` recomputes everything. `mode=incremental`, used by the suspended daily schedule, reads the net Iceberg changelog of `silver.attempts` and `silver.labels` since the snapshots the last DP3 run recorded, recomputes only the affected and expiring customers and cards, the affected customers' versions and the changed attempts' labels, and replaces only the affected mart days. It refuses, asking for a historical run, when there is no earlier run, a historical DP2 run or expired snapshot lies in between, the earliest Silver day moved, or a logic version changed. CI checks that incremental output equals a historical run except for `created`.
+
+Pending: dev and prod v19 run IDs, row counts, phase times and check results.
 
 ### Schemas and naming
 
-Bronze and Silver table schemas are the v1 Bronze and Silver data-product contracts, with generated references under [`products/`](products). Gold dimension and fact tables (SCD2 `valid_from_ts`, `valid_to_ts`, `is_current`) and `feat_` tables with `event_timestamp` and `created` are planned with DP3.
+Table schemas are the data-product contracts, with generated references under [`products/`](products). The namespace or database names the layer and engine; a prefix names the role. Timestamps end in `_at` (business time) or `_ts` (SCD validity), surrogate keys in `_sk`, booleans start with `is_`; Feast's `event_timestamp` and `created` keep their names.
+
+| Layer | Location | Tables |
+|---|---|---|
+| Bronze | Iceberg `bronze` | `payment_events`, `fraud_labels`, `rejected_records` |
+| Silver | Iceberg `silver` | `payment_events`, `attempts`, `labels`, `rejected_events` |
+| Gold, ML | Iceberg `gold` | `dim_customer`, `feat_customer_daily`, `feat_payment_method_daily`, `label_attempt` |
+| Gold, analytics | ClickHouse `marts` | `fact_payment_attempt`, `fact_merchant_day`, `build_info` |
+
+```mermaid
+erDiagram
+    dim_customer ||--o{ fact_payment_attempt : "customer, valid at started_at"
+    fact_merchant_day ||--o{ fact_payment_attempt : "merchant, day of started_at"
+    fact_payment_attempt ||--o{ label_attempt : "attempt key"
+    feat_customer_daily ||--o{ label_attempt : "customer, latest event_timestamp <= label event_timestamp"
+    feat_payment_method_daily ||--o{ label_attempt : "card, latest event_timestamp <= label event_timestamp"
+    dim_customer ||--o{ feat_customer_daily : "customer"
+```
+
+Point-in-time rules: join `dim_customer` on the customer key with `valid_from_ts <= t` and `valid_to_ts` null or after `t`. Join a feature table to a label row on the entity key, taking the latest feature row with `event_timestamp` at or before the label's `event_timestamp`; filter labels by `label_available_at` at or before the training cutoff.

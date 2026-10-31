@@ -2,7 +2,7 @@
 
 Status of each capability, grouped like the course rubric. **Done** means implemented and exercised with recorded results on the linked page; **in progress** means implementation is under review; **planned** means designed but not built. Course tools are replaced by platform equivalents where noted (Argo Workflows for Airflow, OpenMetadata for DataHub, Kubeflow Model Registry for MLflow, GitHub Actions for Jenkins).
 
-The active plan is the OpenSpec change [`rebuild-generation-to-silver`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/f3c4fe7ae391a5414cf4e7bee6ac12837364e610/openspec/changes/rebuild-generation-to-silver/proposal.md).
+The active plan is the OpenSpec change [`rebuild-generation-to-silver`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b500b61590b8eca04911291c581363e41005ed3b/openspec/changes/rebuild-generation-to-silver/proposal.md).
 
 ## Data platform
 
@@ -13,10 +13,11 @@ The active plan is the OpenSpec change [`rebuild-generation-to-silver`](https://
 | Online generator | Late arrivals and streaming duplicates | [Online data](online) | Done; see [evidence](online#evidence) |
 | Spark jobs | Baseline, skew, schema evolution, duplicates, integrated into pipelines | [Offline data](offline) | In progress |
 | Flink jobs | Baseline, late arrivals, duplicates, windows, dead-letter topic; output ends at the feature journal topic | [Online data](online) | Done except a Flink UI metrics-panel capture; see [evidence](online#evidence) |
-| Storage | Lakehouse compaction, partitioning, Z-order; ClickHouse warehouse indexing (`ORDER BY`, skip indexes) | [Storage](storage) | Planned |
-| Orchestration | DP1 (raw → Bronze), DP2 (Bronze → Silver/Gold), DP3 (offline features), each with ingest and validate stages | [Orchestration and governance](orchestration-governance) | DP1/DP2 in progress; DP3 planned |
+| Storage | Lakehouse compaction, partitioning, Z-order; ClickHouse warehouse indexing (`ORDER BY`, skip indexes) | [Storage](storage) | In progress; marts and benchmark implemented, v19 evidence pending |
+| Orchestration | DP1 (raw → Bronze), DP2 (Bronze → Silver/Gold), DP3 (offline features), each with ingest and validate stages | [Orchestration and governance](orchestration-governance) | DP1/DP2 in progress; DP3 implemented, runs pending |
+| Incremental curation | A `mode=historical\|incremental` toggle for DP2 and DP3. DP2 recomputes only payments named by Bronze rows appended since its last run and publishes its changes as Iceberg change data; DP3 reads the net Silver changelog, recomputes only affected customers and cards and replaces affected mart days; CI checks incremental output against historical mode | [Offline data](offline) | DP2 done (`a753980`); DP3 implemented, prod incremental run pending |
 | Governance | Lineage and validation for DP1–DP3 in the catalog | [Orchestration and governance](orchestration-governance) | In progress |
-| Schemas | SCD2 dimensions, `feat_` tables with `event_timestamp`/`created`, naming conventions, relationships | [Offline data](offline) | Planned |
+| Schemas | SCD2 dimensions, `feat_` tables with `event_timestamp`/`created`, naming conventions, relationships | [Offline data](offline) | In progress; ER export pending |
 
 ## ML platform
 

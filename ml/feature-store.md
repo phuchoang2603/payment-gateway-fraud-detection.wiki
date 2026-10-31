@@ -1,6 +1,6 @@
 # Feature store
 
-Feast holds the fraud features in two stores: an online store (Redis) for decision-time lookups by Go Fraud, and an offline store for point-in-time training data. One versioned feature definition governs both. Code: [`src/data-pipeline/feast`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/f3c4fe7ae391a5414cf4e7bee6ac12837364e610/src/data-pipeline/feast); definition: [`contracts/features`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/f3c4fe7ae391a5414cf4e7bee6ac12837364e610/contracts/features); reference implementation: [`src/data-pipeline/features`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/f3c4fe7ae391a5414cf4e7bee6ac12837364e610/src/data-pipeline/features).
+Feast holds the fraud features in two stores: an online store (Redis) for decision-time lookups by Go Fraud, and an offline store for point-in-time training data. One versioned feature definition governs both. Code: [`src/data-pipeline/feast`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b500b61590b8eca04911291c581363e41005ed3b/src/data-pipeline/feast); definition: [`contracts/features`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b500b61590b8eca04911291c581363e41005ed3b/contracts/features); reference implementation: [`src/data-pipeline/features`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b500b61590b8eca04911291c581363e41005ed3b/src/data-pipeline/features).
 
 The build order for the offline store, materialization, TTLs and feature services is in the [roadmap](roadmap#feature-store-build-order).
 
@@ -12,14 +12,14 @@ Keys are integration-scoped customer and payment-method identities. Request feat
 |---|---|---|---|
 | Request | amount, customer account age, IP and shipping country mismatch | Request context | Done |
 | Short history | customer and method attempt counts over 5 minutes, 1 hour and 24 hours; distinct customer devices over 24 hours | Flink | Flink computes v2 window features into the feature journal topic; online and offline stores follow the [roadmap build order](roadmap#feature-store-build-order) |
-| Long history | 7- and 30-day counts and amounts per customer and method | DP3 daily Spark batch over Silver, materialized into Feast | Planned |
+| Long history | 7- and 30-day attempt, amount, decided, declined and distinct counts and decline rates per customer and payment method, at daily anchors | DP3 Spark over Silver into `gold.feat_customer_daily` and `gold.feat_payment_method_daily` ([`fraud-history-batch-v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b500b61590b8eca04911291c581363e41005ed3b/contracts/features/fraud-history-batch-v1.yaml)); Feast materialization planned | Offline tables implemented |
 
 Labels, scenario and oracle fields, and anything that happens after the attempt (decision, outcome, payment status) are never features.
 
 ## Online and offline paths
 
 *   **Online:** the Flink job writes window features through one ordered writer that reads back each accepted revision before committing Kafka offsets. Two Feast views store typed nullable quantities and snapshot metadata.
-*   **Offline:** DP3 computes the same definitions from Silver as of each attempt time, so training and serving share one definition. Long windows are batch-only; Flink keeps only the short windows, with no HybridSource bootstrap.
+*   **Offline:** DP3 computes the long windows from Silver at daily UTC-midnight anchors, not at each attempt time: serving receives them from the daily batch, so a training row takes the latest anchor at or before its attempt, exactly what serving had. The remaining skew is the DP3 delay after midnight. Long windows are batch-only; Flink keeps only the short windows, with no HybridSource bootstrap.
 *   **Materialization:** a planned incremental job moves the latest offline values to the online store with checkpoints; older late writes never replace newer online state.
 
 ## TTL and freshness
