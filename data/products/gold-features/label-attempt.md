@@ -13,7 +13,7 @@
 
 ### Usage
 
-Filter label\_available\_at <= the training cutoff, then use the rows as the Feast entity dataframe on the customer or payment-method key and event\_timestamp. Simulation truth and chargebacks are separate rows; a missing chargeback is not a negative.
+Filter label\_available\_at <= the training cutoff, then use the rows as the Feast entity dataframe on the customer or payment-method key and event\_timestamp, or join feat\_attempt\_rt on the attempt key. Simulation truth and chargebacks are separate rows; a missing chargeback is not a negative.
 
 ### Purpose
 
@@ -42,7 +42,7 @@ Synthetic data only. Simulation truth is an oracle that production would not hav
 |  attempt\_id | string | *Attempt identity within the payment.*<br />• `required` |
 |  customer\_id | string | *Customer of the attempt, the customer feature join key.*<br />• `required` |
 |  payment\_method\_fingerprint | string | *Payment method of the attempt, the payment-method feature join key.*<br />• `required` |
-|  event\_timestamp | timestamp | *Attempt time, coalesce(attempted\_at, started\_at), as in the feature definition.*<br />• `required` |
+|  event\_timestamp | timestamp | *The attempt's started\_at, when it was scored: the point-in-time join time for every feature table.*<br />• `required` |
 |  label | boolean | *is\_fraud of the earliest observation from this source.*<br />• `required` |
 |  label\_source | string | *LABEL\_SOURCE\_SIMULATION\_TRUTH or LABEL\_SOURCE\_CHARGEBACK.*<br />• `required` |
 |  label\_available\_at | timestamp | *Earliest time the label may be used.*<br />• `required` |

@@ -38,11 +38,10 @@ Holds only the latest build; earlier builds are in the DP3 run reports.
 | Field | Type | Attributes |
 | ----- | ---- | ---------- |
 |  run\_id | string | *Workflow run that built the marts.*<br />• `required` |
-|  mode | string | *historical for a full rebuild or incremental for a partition replace.*<br />• `required` |
 |  window\_start | date | *First start day kept by the retention window.*<br />• `required` |
 |  window\_end | date | *Latest start day in Silver at the pinned snapshot.*<br />• `required` |
-|  rebuilt\_days | array | *Start days this build rebuilt; every day of the window for a historical build.*<br />• `required` |
-|  anchor\_cap | date | *UTC day of the pinned silver.attempts commit, the chargeback-completeness cutoff.*<br />• `required` |
+|  rebuilt\_days | array | *Start days this build rebuilt: the DP3 run's days, the days its labels touched and the days whose chargeback window completes in its range.*<br />• `required` |
+|  chargebacks\_complete\_before | date | *The day after the DP3 run's last day; a start day's chargeback window is complete when it ends by then.*<br />• `required` |
 |  silver\_attempts\_snapshot\_id | integer | *silver.attempts snapshot the build read.*<br />• `required` |
 |  silver\_labels\_snapshot\_id | integer | *silver.labels snapshot the build read.*<br />• `required` |
 |  silver\_payment\_events\_snapshot\_id | integer | *silver.payment\_events snapshot of the same DP3 run.*<br />• `required` |

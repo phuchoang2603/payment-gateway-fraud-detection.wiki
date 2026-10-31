@@ -4,14 +4,14 @@ Argo Workflows orchestrates the finite data pipelines; OpenMetadata is the catal
 
 ## Workflows
 
-All templates live in the [`data-pipelines` chart](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b500b61590b8eca04911291c581363e41005ed3b/infra/charts/data-pipelines) in the `data` namespace.
+All templates live in the [`data-pipelines` chart](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/6732d92b1e1fb267f554fb95336784b993d760e3/infra/charts/data-pipelines) in the `data` namespace.
 
 | Workflow | Stages | Status |
 |---|---|---|
 | `generate-historical` | Shards in parallel → publish | Done; v18 and v19 published |
 | `dp1-bronze` (historical or Kafka mode) | Spark ingest to an audit branch → ClickHouse checks on the branch → publish branch to main → OpenMetadata publish | Historical v19 succeeded; Kafka schedule suspended |
 | `dp2-silver` | Spark curate to an audit branch → ClickHouse checks on the branch → publish branch to main → OpenMetadata publish | Published; full validation remains incomplete |
-| `dp3-gold` (historical or incremental mode) | Spark gold features to an audit branch → ClickHouse marts into staging → checks on the branch and staging → publish tables → publish marts → profile marts → OpenMetadata publish | Implemented; suspended daily schedule `dp3-gold-daily` runs incremental mode; dev and prod runs pending |
+| `dp3-gold` (`start`/`end` day range) | Spark gold features to an audit branch → ClickHouse marts into staging → checks on the branch and staging → publish tables → publish marts → profile marts → OpenMetadata publish | Implemented; suspended daily schedule `dp3-gold-daily` runs yesterday plus two lookback days; dev and prod runs pending |
 | `warehouse-benchmark` | Single on-demand stage | Implemented; prod v19 evidence pending |
 | `maintain-lakehouse`, `dp2-benchmark` | Single on-demand stage | Implemented; prod v19 evidence pending |
 
@@ -31,7 +31,7 @@ The spot pool is capped at 12 nodes / 48 vCPU / 192 GiB. Allowed sizes are `larg
 
 ## Data products and contracts
 
-Each data product lives in one folder under [`contracts/data-products/`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b500b61590b8eca04911291c581363e41005ed3b/contracts/data-products): an [ODPS](https://github.com/bitol-io/open-data-product-standard) descriptor `product.odps.yaml` and one [ODCS](https://github.com/bitol-io/open-data-contract-standard) contract per output port. Contracts are the authoritative schema, field meanings and quality rules; product, contract and dataset versions are independent.
+Each data product lives in one folder under [`contracts/data-products/`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/6732d92b1e1fb267f554fb95336784b993d760e3/contracts/data-products): an [ODPS](https://github.com/bitol-io/open-data-product-standard) descriptor `product.odps.yaml` and one [ODCS](https://github.com/bitol-io/open-data-contract-standard) contract per output port. Contracts are the authoritative schema, field meanings and quality rules; product, contract and dataset versions are independent.
 
 | Product | Ports | Reference |
 |---|---|---|
@@ -41,7 +41,7 @@ Each data product lives in one folder under [`contracts/data-products/`](https:/
 | `gold-features` | `dim-customer`, `feat-customer-daily`, `feat-payment-method-daily`, `label-attempt` | [customer dimension](dim-customer), [customer features](feat-customer-daily), [payment-method features](feat-payment-method-daily), [attempt labels](label-attempt) |
 | `payment-marts` | `fact-payment-attempt`, `fact-merchant-day`, `build-info` | [attempt fact](fact-payment-attempt), [merchant day](fact-merchant-day), [build info](build-info) |
 
-Each contract has a generated reference under [`products/<product>/`](products). CI lints every descriptor and contract with the pinned native tools and diffs each reference against a fresh export (`bash scripts/ci-checks.sh contracts`). Regenerate a reference with the export command in [`scripts/ci-checks.sh`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b500b61590b8eca04911291c581363e41005ed3b/scripts/ci-checks.sh) after changing a contract.
+Each contract has a generated reference under [`products/<product>/`](products). CI lints every descriptor and contract with the pinned native tools and diffs each reference against a fresh export (`bash scripts/ci-checks.sh contracts`). Regenerate a reference with the export command in [`scripts/ci-checks.sh`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/6732d92b1e1fb267f554fb95336784b993d760e3/scripts/ci-checks.sh) after changing a contract.
 
 Historical source contracts describe schema and meaning only. Bronze, Silver, gold and marts contracts carry executable ClickHouse SQL quality rules, each returning a violation count that must be zero, which the checks stage runs as native OpenMetadata test cases. Each rule's table comes from its contract's server database: lakehouse rules run against the audited Iceberg snapshot, and marts rules against the build's `__staging` tables while their results attach to the live tables.
 
@@ -51,7 +51,7 @@ The checks stage pins each rule to its table's audit snapshot and evaluates the 
 
 Saved test definitions are excluded from execution; the processor upserts the current contract rules. This fixes stale snapshot SQL, but full-data checks still need to fit ClickHouse's limits. The amount/context join passed independently; the incremental rerun's event-uniqueness query aborted at the server memory limit. See [measured settings and limits](storage#full-load-check-optimization-on-v19).
 
-Successful Argo graphs, per-table native results, pipeline statuses and historical source → DP1 → Bronze → DP2 → Silver lineage screenshots remain in the [verification checklist](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b500b61590b8eca04911291c581363e41005ed3b/openspec/changes/rebuild-generation-to-silver/tasks.md).
+Successful Argo graphs, per-table native results, pipeline statuses and historical source → DP1 → Bronze → DP2 → Silver lineage screenshots remain in the [verification checklist](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/6732d92b1e1fb267f554fb95336784b993d760e3/openspec/changes/rebuild-generation-to-silver/tasks.md).
 
 ## Catalog
 
@@ -61,7 +61,7 @@ Pipelines publish lineage (historical source and Kafka topics → Bronze → Sil
 
 ### Grafana dashboards
 
-Three dashboards (payments overview, merchant drill-down, fraud outcomes) live in [`infra/charts/data-pipelines/dashboards`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b500b61590b8eca04911291c581363e41005ed3b/infra/charts/data-pipelines/dashboards) and ship as ConfigMaps labelled `grafana_dashboard: "1"` for the platform Grafana sidecar. They query only `marts.*` through the datasource UID `clickhouse-marts` as the read-only `grafana` user. They are not catalogued in OpenMetadata. The platform repository must provide:
+Three dashboards (payments overview, merchant drill-down, fraud outcomes) live in [`infra/charts/data-pipelines/dashboards`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/6732d92b1e1fb267f554fb95336784b993d760e3/infra/charts/data-pipelines/dashboards) and ship as ConfigMaps labelled `grafana_dashboard: "1"` for the platform Grafana sidecar. They query only `marts.*` through the datasource UID `clickhouse-marts` as the read-only `grafana` user. They are not catalogued in OpenMetadata. The platform repository must provide:
 
 1.  the `grafana-clickhouse-datasource@4.23.3` plugin in the VictoriaMetrics stack's Grafana;
 2.  a datasource named `ClickHouse marts` with UID `clickhouse-marts`: host `clickhouse.data.svc.cluster.local`, port 9000, native protocol, no TLS, user `grafana`, default database `marts`;
