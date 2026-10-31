@@ -6,13 +6,13 @@ GitHub Actions runs every check on pull requests and `main`. Tests and image bui
 
 | Workflow | Jobs |
 |---|---|
-| [`ci.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/bb8dc677374e62763222e117d505f3a0d733a29b/.github/workflows/ci.yml) | Contract lint and generated-reference diff, Helm lint and render of every chart and values file |
-| [`go-ci.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/bb8dc677374e62763222e117d505f3a0d733a29b/.github/workflows/go-ci.yml) | Per-module Go lint (golangci-lint, gofumpt), tests including Postgres integration tests through testcontainers, and mutation testing |
-| [`python-ci.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/bb8dc677374e62763222e117d505f3a0d733a29b/.github/workflows/python-ci.yml) | Ruff lint and format and pytest for each Python project |
-| [`release.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/bb8dc677374e62763222e117d505f3a0d733a29b/.github/workflows/release.yml) and [`build-image.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/bb8dc677374e62763222e117d505f3a0d733a29b/.github/workflows/build-image.yml) | Release planning, affected image builds, and publication of the dev or prod release; see [CD](cd) |
-| [`wiki.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/bb8dc677374e62763222e117d505f3a0d733a29b/.github/workflows/wiki.yml) | Publishes `docs/` to the project wiki from `main` |
+| [`ci.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/371d2cabc3a5592e79f0db2dcd7cc8024e71a29f/.github/workflows/ci.yml) | Contract lint and generated-reference diff, Helm lint and render of every chart and values file |
+| [`go-ci.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/371d2cabc3a5592e79f0db2dcd7cc8024e71a29f/.github/workflows/go-ci.yml) | Per-module Go lint (golangci-lint, gofumpt), tests including Postgres integration tests through testcontainers, and mutation testing |
+| [`python-ci.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/371d2cabc3a5592e79f0db2dcd7cc8024e71a29f/.github/workflows/python-ci.yml) | Ruff lint and format and pytest for each Python project |
+| [`release.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/371d2cabc3a5592e79f0db2dcd7cc8024e71a29f/.github/workflows/release.yml) and [`build-image.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/371d2cabc3a5592e79f0db2dcd7cc8024e71a29f/.github/workflows/build-image.yml) | Release planning, affected image builds, and publication of the dev or prod release; see [CD](cd) |
+| [`wiki.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/371d2cabc3a5592e79f0db2dcd7cc8024e71a29f/.github/workflows/wiki.yml) | Publishes `docs/` to the project wiki from `main` |
 
-Check logic lives in [`scripts/ci-checks.sh`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/bb8dc677374e62763222e117d505f3a0d733a29b/scripts/ci-checks.sh) so workflow steps stay short.
+Check logic lives in [`scripts/ci-checks.sh`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/371d2cabc3a5592e79f0db2dcd7cc8024e71a29f/scripts/ci-checks.sh) so workflow steps stay short.
 
 ## Test design
 

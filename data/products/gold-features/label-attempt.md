@@ -13,7 +13,7 @@
 
 ### Usage
 
-Filter label\_available\_at <= the training cutoff, then use the rows as the Feast entity dataframe on the customer or payment-method key and event\_timestamp, or join feat\_attempt\_rt on the attempt key. Simulation truth and chargebacks are separate rows; a missing chargeback is not a negative.
+Filter label\_available\_at <= the training cutoff, then use the rows as the Feast entity dataframe on the customer or payment-method key and event\_timestamp. Simulation truth and chargebacks are separate rows; a missing chargeback is not a negative.
 
 ### Purpose
 
