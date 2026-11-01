@@ -2,7 +2,7 @@
 
 Status of each capability, grouped like the course rubric. **Done** means implemented and exercised with recorded results on the linked page; **in progress** means implementation is under review; **planned** means designed but not built. Course tools are replaced by platform equivalents where noted (Argo Workflows for Airflow, OpenMetadata for DataHub, Kubeflow Model Registry for MLflow, GitHub Actions for Jenkins).
 
-The active plan is the OpenSpec change [`payment-data-pipeline`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/a9a65a219b454e3b8f6dc75007797927727a191c/openspec/changes/payment-data-pipeline/proposal.md).
+The active plan is the OpenSpec change [`payment-data-pipeline`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c3dae1773b218f42bfae1c418881dbd7c2ed9ae9/openspec/changes/payment-data-pipeline/proposal.md).
 
 ## Data platform
 
