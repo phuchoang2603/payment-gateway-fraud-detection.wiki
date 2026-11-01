@@ -39,7 +39,7 @@ Holds only the latest build; earlier builds are in the DP3 run reports.
 | ----- | ---- | ---------- |
 |  run\_id | string | *Workflow run that built the marts.*<br />• `required` |
 |  run\_range | string | *Day range of the run, as start/end.*<br />• `required` |
-|  code\_version | string | *Digest of the batch package's Python and SQL that built the marts; a later run of the same range on the same Silver snapshots by the same code skips the build.*<br />• `required` |
+|  code\_version | string | *Batch image that built the marts; a later run of the same range on the same Silver snapshots by the same code skips the build.*<br />• `required` |
 |  window\_start | date | *First start day kept by the retention window.*<br />• `required` |
 |  window\_end | date | *Last start day the live marts cover after publish: the latest of this build's last day and the previous build's window\_end; window\_start minus one day when the window is empty.*<br />• `required` |
 |  rebuilt\_days | array | *Start days this build rebuilt: the run's days and the 45-day label lookback before them, inside the window; this covers the days whose chargeback window completes in the range.*<br />• `required` |
