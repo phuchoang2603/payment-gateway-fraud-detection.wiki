@@ -8,7 +8,7 @@ The system has three layers on one shared Kubernetes platform: the payment gatew
 
 ### Data
 
-*   **Payment events:** one lifecycle event per payment change, from the Payments ledger through outbox CDC (online) or the historical generator (offline). Contract: [payment events](historical-payments-payment-events); wire format: [`contracts/payments/v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ca76a83e57441487d70ac32eafb7d159910a1ec7/contracts/payments/v1).
+*   **Payment events:** one lifecycle event per payment change, from the Payments ledger through outbox CDC (online) or the historical generator (offline). Contract: [payment events](historical-payments-payment-events); wire format: [`contracts/payments/v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c9347d556d887cfe62a95b744057c292f6a7567/contracts/payments/v1).
 *   **Fraud labels:** simulation truth and chargebacks per attempt, available later than the attempt. Contract: [fraud labels](historical-payments-fraud-labels).
 *   **Attempt context:** customer, merchant, order, device, network and payment-method fingerprints carried on each attempt, curated into Silver attempts ([offline data](offline)).
 
@@ -26,7 +26,7 @@ The system has three layers on one shared Kubernetes platform: the payment gatew
 
 ### AI problem
 
-**ML:** predict, at decision time, whether a payment attempt is fraudulent. One training row is one attempt with features computed strictly before its attempt time: request features (amount, account age, IP and shipping country mismatch) and history features per customer and per payment method (attempt counts over 5 minutes, 1 hour and 24 hours, distinct devices over 24 hours; planned 7- and 30-day windows from the offline store). The target is simulation truth, evaluated against chargebacks available before the training cutoff. See [feature store](feature-store) and [training](training).
+**ML:** predict, at decision time, whether a payment attempt is fraudulent. One training row is one attempt with features computed strictly before its attempt time: request features (amount, account age, IP and shipping country mismatch) and history features per customer and per payment method (attempt counts over 5 minutes, 1 hour and 24 hours, distinct devices over 24 hours; 7- and 30-day windows from the offline store). The target is simulation truth, evaluated against chargebacks available before the training cutoff. See [feature store](feature-store) and [training](training).
 
 **LLM/agent:** a read-only fraud investigation agent that answers analyst questions about a payment by retrieving recorded events, labels, features and model scores, and calling the fraud model as a tool. It never sits in the payment decision path. See [agents](agents).
 
@@ -46,7 +46,7 @@ The system has three layers on one shared Kubernetes platform: the payment gatew
 | Historical generator | Python; per-day synthetic history to object storage | Immutable datasets v18 (dev), v19 (prod) | Deployed |
 | Live simulator | Python; current-time gateway traffic and labels | None | Deployed, disabled |
 | Data pipelines (DP1, `dp-pipeline`) | Spark on the Spark Operator: Bronze, then Silver, Gold features and ClickHouse marts; checks and lineage in OpenMetadata | Iceberg tables, ClickHouse marts, run reports | Running on prod (v19 backfill) |
-| Flink streaming features, Feast writer and server | Python; window features to the online store | Checkpoints, Feast Redis | Deployed in dev (shadow) |
+| Flink streaming features, Feast writer and server | Python; window features to Redis and `gold.feat_stream_*`, stream history replay, materialization | Checkpoints, Feast Redis, stream tables | Deployed in dev (shadow); enabled in prod |
 | Training, KServe, drift | Kubeflow, KServe | Models | Planned |
 | LLM and agent platform | vLLM on KServe, agentgateway, kagent agents on Agent Substrate, RAG pipeline and knowledge API ([LLM agents](agents)) | Feast pgvector and Iceberg knowledge chunks, Langfuse | Deployed in dev; further agents planned |
 
@@ -119,7 +119,7 @@ Only Edge `/checkout/*` is publicly routed. Internal APIs are ClusterIP-only beh
 
 Status of each capability, grouped like the course rubric. **Done** means implemented and exercised with recorded results on the linked page; **in progress** means implementation is under review; **planned** means designed but not built. Course tools are replaced by platform equivalents where noted (Argo Workflows for Airflow, OpenMetadata for DataHub, Kubeflow Model Registry for MLflow, GitHub Actions for Jenkins).
 
-Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ca76a83e57441487d70ac32eafb7d159910a1ec7/openspec/changes); finished changes are archived there.
+Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c9347d556d887cfe62a95b744057c292f6a7567/openspec/changes); finished changes are archived there.
 
 ### Data platform
 
@@ -140,7 +140,7 @@ Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/paym
 
 | Area | Capability | Page | Status |
 |---|---|---|---|
-| Feature store | Streaming features to online and offline stores, incremental materialization, TTL | [Feature store](feature-store) | Planned: see the [build order](feature-store#build-order) |
+| Feature store | Streaming features to online and offline stores, incremental materialization, TTL | [Feature store](feature-store) | In progress: implemented, prod runs pending |
 | Generator | Data drift and a label table joinable with features | [Offline data](offline) | Labels done; drift planned |
 | Model | Notebook baseline from the offline store, training pipeline, distributed training | [Training](training) | Planned |
 | Versioning | Model registry and incremental data versions | [Training](training) | Planned |

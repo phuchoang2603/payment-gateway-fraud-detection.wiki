@@ -1,10 +1,10 @@
 # Serving
 
-Go Fraud owns the decision. It validates the attempt, applies the versioned rules policy, and will retrieve features from the Feast feature server once the feature-store change lands. A later model adapter calls KServe directly and applies policy to the score. There is no custom Python coordinator between Go, Feast and KServe. Code: [`src/payment-gateway/fraud`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ca76a83e57441487d70ac32eafb7d159910a1ec7/src/payment-gateway/fraud).
+Go Fraud owns the decision. It validates the attempt, applies the versioned rules policy, and will retrieve features from the Feast feature server once the feature-store change lands. A later model adapter calls KServe directly and applies policy to the score. There is no custom Python coordinator between Go, Feast and KServe. Code: [`src/payment-gateway/fraud`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c9347d556d887cfe62a95b744057c292f6a7567/src/payment-gateway/fraud).
 
 ## Today
 
-*   Rules decide; shadow feature retrieval is disabled in every environment until the feature-store change, and authorization counters are observe-only.
+*   Rules decide; Feast feature retrieval runs in shadow mode where the online store is enabled.
 *   Payments records the decision before any processor effect; fraud errors fail closed.
 *   No feature-read latency or freshness evidence exists for the v2 features yet, so no ML latency guarantee is claimed.
 

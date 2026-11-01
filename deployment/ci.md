@@ -6,13 +6,13 @@ GitHub Actions runs every check on pull requests and `main`. Tests and image bui
 
 | Workflow | Jobs |
 |---|---|
-| [`ci.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ca76a83e57441487d70ac32eafb7d159910a1ec7/.github/workflows/ci.yml) | Contract lint and generated-reference diff, Helm lint and render of every chart and values file |
-| [`go-ci.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ca76a83e57441487d70ac32eafb7d159910a1ec7/.github/workflows/go-ci.yml) | Per-module Go lint (golangci-lint, gofumpt), tests including Postgres integration tests through testcontainers, and mutation testing |
-| [`python-ci.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ca76a83e57441487d70ac32eafb7d159910a1ec7/.github/workflows/python-ci.yml) | Ruff lint and format and pytest for each Python project |
-| [`release.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ca76a83e57441487d70ac32eafb7d159910a1ec7/.github/workflows/release.yml) and [`build-image.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ca76a83e57441487d70ac32eafb7d159910a1ec7/.github/workflows/build-image.yml) | Release planning, affected image builds, and publication of the dev or prod release; see [CD](cd) |
-| [`wiki.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ca76a83e57441487d70ac32eafb7d159910a1ec7/.github/workflows/wiki.yml) | Publishes `docs/` to the project wiki from `main` |
+| [`ci.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c9347d556d887cfe62a95b744057c292f6a7567/.github/workflows/ci.yml) | Contract lint and generated-reference diff, Helm lint and render of every chart and values file |
+| [`go-ci.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c9347d556d887cfe62a95b744057c292f6a7567/.github/workflows/go-ci.yml) | Per-module Go lint (golangci-lint, gofumpt), tests including Postgres integration tests through testcontainers, and mutation testing |
+| [`python-ci.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c9347d556d887cfe62a95b744057c292f6a7567/.github/workflows/python-ci.yml) | Ruff lint and format and pytest for each Python project |
+| [`release.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c9347d556d887cfe62a95b744057c292f6a7567/.github/workflows/release.yml) and [`build-image.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c9347d556d887cfe62a95b744057c292f6a7567/.github/workflows/build-image.yml) | Release planning, affected image builds, and publication of the dev or prod release; see [CD](cd) |
+| [`wiki.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c9347d556d887cfe62a95b744057c292f6a7567/.github/workflows/wiki.yml) | Publishes `docs/` to the project wiki from `main` |
 
-Check logic lives in [`scripts/ci-checks.sh`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ca76a83e57441487d70ac32eafb7d159910a1ec7/scripts/ci-checks.sh) so workflow steps stay short.
+Check logic lives in [`scripts/ci-checks.sh`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c9347d556d887cfe62a95b744057c292f6a7567/scripts/ci-checks.sh) so workflow steps stay short.
 
 ## Test design
 
@@ -25,6 +25,7 @@ Check logic lives in [`scripts/ci-checks.sh`](https://github.com/phuchoang2603/p
     *   **Payment lifecycle:** any command sequence keeps one active attempt, moves phases forward only, accepts nothing after a terminal status and leaves the state untouched when it rejects a command.
     *   **Service rules:** fraud rules fire exactly when their conditions hold and never flip with a higher amount; backoff stays within its cap; webhook signatures change with every input; fingerprints ignore formatting only; card numbers pass Luhn exactly when valid.
 *   Go mutation testing runs per module in CI: in full on the weekly schedule, on changed code for pull requests.
+*   The Feast request view and the feature server are tested with fixtures and mocks: the server through FastAPI's test client against a Feast store double, and the view through equivalence partitions and boundary values of the country pair, account age, 30-day history and scoring hour, plus a Hypothesis property that the same request always gives the same features.
 
 ## Evidence
 
@@ -35,7 +36,7 @@ Coverage from CI (`python-test-evidence-*` and `go-test-evidence-*` artifacts), 
 | data-pipeline/streaming | 89.0% | 84.1% |
 | data-pipeline/simulator | 87.1% | 78.4% |
 | data-pipeline/batch | 86.1% | 70.6% |
-| data-pipeline/feast | 63.5% | 68.6% |
+| data-pipeline/feast | 93.4% | 87.2% |
 | data-pipeline/openmetadata | 50.2% | 39.7% |
 | llm/rag\_serving | 97.1% | 90.0% |
 | llm/common | 68.8% | 45.0% |
