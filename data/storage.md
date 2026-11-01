@@ -71,7 +71,7 @@ flowchart LR
 
 ### Warehouse indexing
 
-DP3 builds two native MergeTree marts in the ClickHouse `marts` database ([DDL](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fc2ae6a9d706770d0bc377ec1e30b3b5d9baeb21/src/data-pipeline/batch/batch/gold/sql/marts)); every structure serves a named fixed query.
+DP3 builds two native MergeTree marts in the ClickHouse `marts` database ([DDL](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ca76a83e57441487d70ac32eafb7d159910a1ec7/src/data-pipeline/batch/batch/gold/sql/marts)); every structure serves a named fixed query.
 
 | Structure | Choice | Query it serves |
 |---|---|---|
