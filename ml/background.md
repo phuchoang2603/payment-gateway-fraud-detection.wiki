@@ -16,7 +16,7 @@ Literature background for the [training](training) design: fraud scenarios, dete
     *   Credentials often sold on underground marketplaces.
     *   ❗ CNP fraud is harder to trace and more prevalent.
 
-![Fig 1: Card Fraud Evolution](./images/card-fraud-evolution.png)
+![Fig 1: Card Fraud Evolution](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/ml/images/card-fraud-evolution.png)
 
 > **Fig. 1**: Card-not-present frauds dominate total fraud value across SEPA-issued cards.
 
@@ -24,7 +24,7 @@ Literature background for the [training](training) design: fraud scenarios, dete
 
 ## Detection System Architecture
 
-![Fig 2: FDS Layers](./images/fds-layer.png)
+![Fig 2: FDS Layers](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/ml/images/fds-layer.png)
 
 > **Fig. 2**: Multiple layers of defense in a Fraud Detection System (FDS). This notebook focuses on the **data-driven model**.
 
@@ -54,7 +54,7 @@ Literature background for the [training](training) design: fraud scenarios, dete
 
 ## Machine Learning for Credit Card Fraud Detection
 
-![Example Transactions Table](./images/sample-transaction.png)
+![Example Transactions Table](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/ml/images/sample-transaction.png)
 
 *   **Account-Related**: account ID, open date, limit, expiry
 *   **Transaction-Related**: timestamp, amount, merchant category, terminal info
@@ -65,7 +65,7 @@ Literature background for the [training](training) design: fraud scenarios, dete
 *   `TX_FRAUD = 0`: Genuine
 *   `TX_FRAUD = 1`: Fraudulent
 
-![ML Pipeline](./images/baseline_ML_workflow_subset.png)
+![ML Pipeline](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/ml/images/baseline_ML_workflow_subset.png)
 
 > **Fig. 3**: Common two-stage ML workflow: training on labeled data → predicting new transactions.
 

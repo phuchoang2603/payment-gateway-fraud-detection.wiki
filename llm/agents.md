@@ -4,8 +4,8 @@ Fraud analysts ask an agent about decline codes, risk decisions and payment beha
 
 **Status:** built and running on dev: the `coordinator` entry agent with the `evidence-agent` and `risk-agent` sub-agents, the A2A route, prompts and A/B tests in Langfuse, and request screening. The prod platform is ready; the app reaches prod with the release after the merge.
 
-*   Chart: [`infra/charts/llm-platform`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2ffa7c6c46af202de41c6b686d2e4dad20ae19cc/infra/charts/llm-platform): [`agents.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2ffa7c6c46af202de41c6b686d2e4dad20ae19cc/infra/charts/llm-platform/templates/agents.yaml) (model config, MCP servers, templates, the entry agent, worker pool and its autoscaler), [`a2a.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2ffa7c6c46af202de41c6b686d2e4dad20ae19cc/infra/charts/llm-platform/templates/a2a.yaml) (the A2A route), [`catalog.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2ffa7c6c46af202de41c6b686d2e4dad20ae19cc/infra/charts/llm-platform/templates/catalog.yaml) and [`files/catalog.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2ffa7c6c46af202de41c6b686d2e4dad20ae19cc/infra/charts/llm-platform/files/catalog.py) (registry, prompt seeds), prompt seeds in [`files/prompts/`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2ffa7c6c46af202de41c6b686d2e4dad20ae19cc/infra/charts/llm-platform/files/prompts).
-*   Runtime: kagent 1.0.0-rc1 with Agent Substrate 1.0.0-rc1, installed by the platform; the agent runtime image is [`src/llm/agent_runtime`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2ffa7c6c46af202de41c6b686d2e4dad20ae19cc/src/llm/agent_runtime).
+*   Chart: [`infra/charts/llm-platform`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e585f5c0e2712f6f094bcfc120870d37a6b9359f/infra/charts/llm-platform): [`agents.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e585f5c0e2712f6f094bcfc120870d37a6b9359f/infra/charts/llm-platform/templates/agents.yaml) (model config, MCP servers, templates, the entry agent, worker pool and its autoscaler), [`a2a.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e585f5c0e2712f6f094bcfc120870d37a6b9359f/infra/charts/llm-platform/templates/a2a.yaml) (the A2A route), [`catalog.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e585f5c0e2712f6f094bcfc120870d37a6b9359f/infra/charts/llm-platform/templates/catalog.yaml) and [`files/catalog.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e585f5c0e2712f6f094bcfc120870d37a6b9359f/infra/charts/llm-platform/files/catalog.py) (registry, prompt seeds), prompt seeds in [`files/prompts/`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e585f5c0e2712f6f094bcfc120870d37a6b9359f/infra/charts/llm-platform/files/prompts).
+*   Runtime: kagent 1.0.0-rc1 with Agent Substrate 1.0.0-rc1, installed by the platform; the agent runtime image is [`src/llm/agent_runtime`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e585f5c0e2712f6f094bcfc120870d37a6b9359f/src/llm/agent_runtime).
 
 ## Who does what
 
@@ -16,7 +16,7 @@ Fraud analysts ask an agent about decline codes, risk decisions and payment beha
 | Agent runtime (ours) | kagent's Go ADK runtime plus a Langfuse plugin: each model call's system prompt and A/B variant from Langfuse, linked to the trace |
 | agentgateway | Every A2A, model and tool call: keys, limits, screening, PII masking ([gateway](gateway)) |
 | `rag-api` | The knowledge tools; their list lives in its code ([RAG](rag)) |
-| Langfuse | The prompts, their versions and A/B tests, and the agents' traces ([observability](observability#langfuse)) |
+| Langfuse | The prompts, their versions and A/B tests, and the agents' traces ([observability](llm-observability#langfuse)) |
 | agentregistry | The catalog of agents and MCP servers |
 
 ```mermaid
@@ -40,7 +40,7 @@ flowchart LR
 
 One kagent `ModelConfig`, `default-model-config`, used by every agent: provider OpenAI, model `qwen35-4b` with the model card's non-thinking sampling, the agents' gateway key, and the gateway's `/v1` route as base URL. Changing the model, the gateway or the key for all agents is one edit. Its sampling settings are the ones every agent uses; kagent's Go runtime takes them only from here, so A/B variants differ by prompt text.
 
-![kagent model config: default-model-config in llm-agents, key from the Secret llm-gateway-agents, base URL http://agentgateway.llm.svc.cluster.local/v1](images/agents-modelconfig.png)
+![kagent model config: default-model-config in llm-agents, key from the Secret llm-gateway-agents, base URL http://agentgateway.llm.svc.cluster.local/v1](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/llm/images/agents-modelconfig.png)
 
 ## Agents
 
@@ -54,23 +54,23 @@ The specialists are kagent Shared sub-agents: `subAgent` bindings compile their 
 
 The `evidence-agent` template references the `knowledge` server without a tool list, so it gets every tool the server lists; kagent discovers them:
 
-![kagent MCP servers: llm-agents/knowledge with get\_knowledge\_chunk and search\_knowledge](images/agents-mcp-tools.png)
+![kagent MCP servers: llm-agents/knowledge with get\_knowledge\_chunk and search\_knowledge](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/llm/images/agents-mcp-tools.png)
 
 A chat in the kagent UI on dev (2026-10-31): the coordinator transfers to `evidence_agent`, which calls `search_knowledge` through the gateway,
 
-![kagent chat: transfer\_to\_agent evidence\_agent, then search\_knowledge with its query](images/agents-chat-tool-call.png)
+![kagent chat: transfer\_to\_agent evidence\_agent, then search\_knowledge with its query](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/llm/images/agents-chat-tool-call.png)
 
 and answers from the passage it found, citing its chunk id:
 
-![The answer: HIGH\_AMOUNT and NEW\_ACCOUNT\_GEO\_MISMATCH, citing risk-policy#rules](images/agents-chat-citations.png)
+![The answer: HIGH\_AMOUNT and NEW\_ACCOUNT\_GEO\_MISMATCH, citing risk-policy#rules](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/llm/images/agents-chat-citations.png)
 
 The kagent UI is published by the platform behind its Dex login:
 
-![The kagent UI redirects to the platform's Dex login](images/agents-ui-dex-login.png)
+![The kagent UI redirects to the platform's Dex login](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/llm/images/agents-ui-dex-login.png)
 
 ## Runtime
 
-Every agent runs one image, [`src/llm/agent_runtime`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2ffa7c6c46af202de41c6b686d2e4dad20ae19cc/src/llm/agent_runtime): kagent's own Go ADK entrypoint, pinned to the kagent v1.0.0-rc1 commit, with one ADK plugin added. Before each model call the plugin reads the calling agent's prompt, `<agent>-system-prompt`, from Langfuse (cached for 60 s, the last version kept if Langfuse is unreachable), picks the A/B variant for the conversation and puts the prompt first in the system instruction. It also links the model call's span to that prompt version and tags the trace with the agent's side of its test ([observability](observability#ab-tests)).
+Every agent runs one image, [`src/llm/agent_runtime`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e585f5c0e2712f6f094bcfc120870d37a6b9359f/src/llm/agent_runtime): kagent's own Go ADK entrypoint, pinned to the kagent v1.0.0-rc1 commit, with one ADK plugin added. Before each model call the plugin reads the calling agent's prompt, `<agent>-system-prompt`, from Langfuse (cached for 60 s, the last version kept if Langfuse is unreachable), picks the A/B variant for the conversation and puts the prompt first in the system instruction. It also links the model call's span to that prompt version and tags the trace with the agent's side of its test ([observability](llm-observability#ab-tests)).
 
 The runtime holds no credentials. The model key, the MCP key and the Langfuse key are placeholders that Substrate's egress gateway replaces on the way out, from Secrets named in each agent's `EgressPolicy` and `ModelConfig`; the gateway admits the egress gateway by its mesh identity.
 
@@ -78,7 +78,7 @@ The runtime holds no credentials. The model key, the MCP key and the Langfuse ke
 
 Agents run on Agent Substrate in their own namespace, `llm-agents` (Pod Security `privileged`, outside the mesh, created by the platform):
 
-![kagent agents: llm-agents/coordinator, Ready, with its template and harness](images/agents-kagent-list.png)
+![kagent agents: llm-agents/coordinator, Ready, with its template and harness](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/llm/images/agents-kagent-list.png)
 
 *   **Isolation.** Each conversation is its own gVisor actor. Its only way out is Substrate's egress gateway, which carries every connection and injects the credentials.
 *   **Warm start.** Each agent revision has a golden snapshot. A new conversation is restored from it in about 1 s and its runtime is ready 2 to 7 s later (fresh process start; 4.6 s on average over six cold conversations). Substrate's router waits up to 30 s for a waking conversation, so the first message is accepted: 6 of 6 cold conversations on 2026-10-31. An idle conversation is snapshotted and suspended, taking no worker, and resumes on any worker with its context.
@@ -97,13 +97,13 @@ Twelve conversations sent at once to the two-worker pool (2026-10-31):
 
 The release catalog job publishes the entry agents and the MCP servers from the chart values to agentregistry. The coordinator's entry names its sub-agents and lists the MCP servers they use; prompts are in Langfuse and tools come from the servers.
 
-![agentregistry: the knowledge MCP server, 0.1.0](images/agents-registry-mcp-server.png)
+![agentregistry: the knowledge MCP server, 0.1.0](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/llm/images/agents-registry-mcp-server.png)
 
-![agentregistry: coordinator 0.2.0 with its sub-agents](images/agents-registry-agent.png)
+![agentregistry: coordinator 0.2.0 with its sub-agents](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/llm/images/agents-registry-agent.png)
 
 ## Prompts and A/B tests
 
-Langfuse is the source of each agent's system prompt and A/B test. [`files/prompts/<agent>.md`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2ffa7c6c46af202de41c6b686d2e4dad20ae19cc/infra/charts/llm-platform/files/prompts) and the agent's `abTest` in the values only seed a prompt that Langfuse does not have yet; after that, prompts are edited, versioned and tested in Langfuse, and the next conversation uses the new version without a release ([observability](observability#langfuse)).
+Langfuse is the source of each agent's system prompt and A/B test. [`files/prompts/<agent>.md`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e585f5c0e2712f6f094bcfc120870d37a6b9359f/infra/charts/llm-platform/files/prompts) and the agent's `abTest` in the values only seed a prompt that Langfuse does not have yet; after that, prompts are edited, versioned and tested in Langfuse, and the next conversation uses the new version without a release ([observability](llm-observability#langfuse)).
 
 ## Autoscaling
 

@@ -28,7 +28,7 @@
 *   [LLM benchmark](benchmark)
 *   [Agent gateway](gateway)
 *   [RAG](rag)
-*   [Observability](observability)
+*   [Observability](llm-observability)
 
 **Deployment**
 
@@ -36,4 +36,4 @@
 *   [CD](cd)
 *   [Infrastructure](infra)
 *   [Security](security)
-*   [Observability](observability)
+*   [Observability](deployment-observability)

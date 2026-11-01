@@ -9,6 +9,21 @@ GitOps deploys the same application charts to dev and prod. CI publishes a compl
 
 ## Releases
 
+```mermaid
+flowchart LR
+    PR["Trusted pull request"] --> CI
+    MAIN["Push to main"] --> CI
+    CI["CI, Go CI, Python CI"] --> PLAN["Release planner: rebuild only images whose build paths changed"]
+    PLAN --> IMG["Image builds"] --> GHCR[("GHCR")]
+    IMG --> REL["release.yaml: chart revision and image tags"]
+    REL -->|"pull request"| DEV["deploy/dev"]
+    REL -->|"main"| PROD["deploy/prod"]
+    DEV --> ACD["Argo CD, dev cluster"]
+    PROD --> ACP["Argo CD, prod cluster"]
+    ACD & ACP --> APPS["Application charts"]
+    DOP["Doppler"] -->|"External Secrets"| APPS
+```
+
 *   The roots are `infra/argocd/dev/root.yaml` and `infra/argocd/prod/root.yaml`. Each release records one chart source revision and per-service image tags in `infra/argocd/app-of-apps/release.yaml`.
 *   Images carry `pr-<number>-<full-sha>` or `main-<full-sha>` tags. The release planner (`scripts/release.py`) compares each image's build paths (`.github/service-images.json`) against its last deployed commit and rebuilds only changed images; unchanged images keep their tags, and an unreachable recorded commit counts as changed. Chart-only releases reuse every tag.
 *   Draft PRs skip the service-image release workflow; marking a PR ready for review enables dev publication.
@@ -53,7 +68,7 @@ Python services take settings from configuration files and environment variables
 | vault | `VAULT_DATABASE_URL`, `VAULT_ENCRYPTION_KEY`, `VAULT_PROCESSING_ADDR` | required, required, `:8001` | Vault store, key and processor-only listener |
 | processor | `PROCESSOR_DATABASE_URL`, `VAULT_ADDRESS` | required | Processor store and vault processing listener |
 | processor | `PROCESSOR_LATENCY_MIN`, `PROCESSOR_LATENCY_MAX`, `PROCESSOR_TIMEOUT_RATE` | prod `20ms`, `150ms`, `0` | Simulated latency and injected lost responses |
-| all Go | `METRICS_ENABLED`, `TRACING_ENABLED`, `OTEL_EXPORTER_OTLP_*_ENDPOINT` | disabled outside Helm | Telemetry export; see [observability](observability) |
+| all Go | `METRICS_ENABLED`, `TRACING_ENABLED`, `OTEL_EXPORTER_OTLP_*_ENDPOINT` | disabled outside Helm | Telemetry export; see [observability](deployment-observability) |
 | generator | `SIMULATOR_CONFIG`, `GENERATOR_MODE`, `SHARD_INDEX`, `SHARD_COUNT`, `GENERATOR_WORKERS` | set by the workflow | See [offline data](offline) |
 | live simulator | `SIMULATOR_CONFIG` | `/etc/simulator/live.yaml` | See [online data](online) |
 
@@ -61,4 +76,4 @@ The gateway chart sets `terminationGracePeriodSeconds: 30` to cover the 10 s dra
 
 ## Gateway verification
 
-The 2026-10-23 acceptance run against prod is recorded in the [gateway verification evidence](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2ffa7c6c46af202de41c6b686d2e4dad20ae19cc/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md): synthetic tokenization; approve, risk-decline, processor-decline, timeout-then-recovery and expiry paths; decline-then-approve through the hosted page with signed webhooks; Redis fallback; Connect restart and Kafka outage catch-up; byte-equal topic payloads; and the ledger lifecycle check. A short smoke run does not establish the monthly availability objective or the nominal load target.
+The 2026-10-23 acceptance run against prod is recorded in the [gateway verification evidence](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e585f5c0e2712f6f094bcfc120870d37a6b9359f/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md): synthetic tokenization; approve, risk-decline, processor-decline, timeout-then-recovery and expiry paths; decline-then-approve through the hosted page with signed webhooks; Redis fallback; Connect restart and Kafka outage catch-up; byte-equal topic payloads; and the ledger lifecycle check. A short smoke run does not establish the monthly availability objective or the nominal load target.

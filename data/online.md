@@ -2,7 +2,7 @@
 
 The online path is live gateway traffic. The live simulator drives the gateway's public APIs at current time, Payments writes authoritative events that reach Kafka through outbox CDC, and a PyFlink job turns them into v2 window features on the feature journal topic `fraud.feature-updates.v2.<epoch>`, with per-record rejects on `fraud.feature-rejects.v1.<epoch>`. The streaming path ends at those two topics: Feast and Go Fraud's feature retrieval are disabled until the [feature-store change](feature-store#build-order). Bronze also ingests the same topics in Kafka mode; see [offline data](offline).
 
-*   Simulator code: [`src/data-pipeline/simulator/simulator/live`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2ffa7c6c46af202de41c6b686d2e4dad20ae19cc/src/data-pipeline/simulator/simulator/live). Streaming code: [`src/data-pipeline/streaming`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2ffa7c6c46af202de41c6b686d2e4dad20ae19cc/src/data-pipeline/streaming); deployment: [`infra/charts/fraud-features`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2ffa7c6c46af202de41c6b686d2e4dad20ae19cc/infra/charts/fraud-features).
+*   Simulator code: [`src/data-pipeline/simulator/simulator/live`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e585f5c0e2712f6f094bcfc120870d37a6b9359f/src/data-pipeline/simulator/simulator/live). Streaming code: [`src/data-pipeline/streaming`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e585f5c0e2712f6f094bcfc120870d37a6b9359f/src/data-pipeline/streaming); deployment: [`infra/charts/fraud-features`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e585f5c0e2712f6f094bcfc120870d37a6b9359f/infra/charts/fraud-features).
 *   Status: the live simulator is disabled in both environments; the Flink job runs in dev and is disabled in prod. Dev simulator values point at the v18 historical manifest and its SHA-256. The Flink job implements feature contract v2 under epoch `live-v18`.
 
 ## Data problems and how they are solved
@@ -39,7 +39,7 @@ The job reads only `attempt_started` events, keyed on the client `attempted_at`;
 
 ### Window code
 
-Each customer or payment-method `Entity` in [`model.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2ffa7c6c46af202de41c6b686d2e4dad20ae19cc/src/data-pipeline/streaming/fraud_streaming/model.py) keeps its attempts in keyed Flink state and advances to the current anchor `now`. Expiry first, then admission:
+Each customer or payment-method `Entity` in [`model.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e585f5c0e2712f6f094bcfc120870d37a6b9359f/src/data-pipeline/streaming/fraud_streaming/model.py) keeps its attempts in keyed Flink state and advances to the current anchor `now`. Expiry first, then admission:
 
 ```python
 for window in WINDOWS:
@@ -80,7 +80,7 @@ while self.pending and self.pending[0][0] <= now:
 
 ### Replay benchmark
 
-[`fraud_streaming/benchmark.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2ffa7c6c46af202de41c6b686d2e4dad20ae19cc/src/data-pipeline/streaming/fraud_streaming/benchmark.py) replays a seeded workload with known shares through the job's own window, deduplication and horizon logic:
+[`fraud_streaming/benchmark.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e585f5c0e2712f6f094bcfc120870d37a6b9359f/src/data-pipeline/streaming/fraud_streaming/benchmark.py) replays a seeded workload with known shares through the job's own window, deduplication and horizon logic:
 
 *   late attempts (5–15 minutes);
 *   too-late attempts (beyond 24 hours);
@@ -148,15 +148,15 @@ Notes:
 
 The Flink UI shows browser local time, UTC−4: 07:25 and 07:51 in the captures are 11:25 and 11:51 UTC. The captures predate operator names, so every operator appears as `KEYED PROCESS`.
 
-![Job graph](images/online-job-graph.png)
+![Job graph](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/data/images/online-job-graph.png)
 
 *Job graph at about 11:51 UTC, before the restart: source and progress observation, event deduplication, attempt deduplication, customer and method aggregation, and the journal and reject sinks. All run at parallelism 1 with 0% backpressure.*
 
-![Checkpoint history](images/online-checkpoints.png)
+![Checkpoint history](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/data/images/online-checkpoints.png)
 
 *Checkpoint history at about 11:51 UTC: checkpoints 171–180 completed every 10 s in about 0.7–1.2 s, at about 6.4 MB.*
 
-![Backpressure on the event deduplication operator](images/online-backpressure.png)
+![Backpressure on the event deduplication operator](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/data/images/online-backpressure.png)
 
 *Backpressure on the event deduplication operator at about 12:12 UTC: 0% backpressured, 95% idle, 5% busy.*
 
