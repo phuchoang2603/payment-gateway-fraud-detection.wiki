@@ -12,6 +12,7 @@ Three storage roles: immutable source files in object storage, an Iceberg lakeho
 | Prefix | Contents |
 |---|---|
 | `datasets/payment-gateway/historical/<version>/` | Generator output; immutable once `manifest.json` exists |
+| `datasets/payment-gateway/knowledge/<version>/` | RAG corpus documents published by the `rag-knowledge` workflow; immutable once `manifest.json` exists |
 | `runs/payment-gateway/` | Pipeline run reports and Flink checkpoints |
 | `lakehouse/` | Iceberg table data, through the Polaris catalog |
 | `artifacts/` | Kubeflow artifacts, owned by the platform |
@@ -53,7 +54,7 @@ The prod server has about 3.4 GiB of memory, and the `marts` profile caps a quer
 
 ### Warehouse indexing
 
-DP3 builds two native MergeTree marts in the ClickHouse `marts` database ([DDL](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0d6b09ea9a324c1df4a0c8b62ff9b3a59ac983fe/src/data-pipeline/batch/batch/gold/sql/marts)); every structure serves a named fixed query.
+DP3 builds two native MergeTree marts in the ClickHouse `marts` database ([DDL](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fb9d792bf7480d177a4342b2a2598ad48edbb35a/src/data-pipeline/batch/batch/gold/sql/marts)); every structure serves a named fixed query.
 
 | Structure | Choice | Query it serves |
 |---|---|---|

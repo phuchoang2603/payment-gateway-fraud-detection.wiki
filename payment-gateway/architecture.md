@@ -1,13 +1,13 @@
 # Payment gateway architecture
 
-The gateway and its fraud decisioning path. The [verification evidence](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0d6b09ea9a324c1df4a0c8b62ff9b3a59ac983fe/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md) records what the prod deployment proves. It supplies Edge, Payments, notifier, vault and processor simulators, plus Go fraud decisioning; it takes synthetic payment-method tokens through hosted checkout, evaluates risk, executes simulated processor operations, and delivers durable payment outcomes.
+The gateway and its fraud decisioning path. The [verification evidence](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fb9d792bf7480d177a4342b2a2598ad48edbb35a/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md) records what the prod deployment proves. It supplies Edge, Payments, notifier, vault and processor simulators, plus Go fraud decisioning; it takes synthetic payment-method tokens through hosted checkout, evaluates risk, executes simulated processor operations, and delivers durable payment outcomes.
 
 ## How the gateway is organized
 
 *   [Payment flows](flows): identity, checkout and payment-authority contracts, with the checkout and recovery sequence.
 *   [Service conventions](conventions): code layout, dependency direction and per-service ownership rules.
 *   [Docker images](docker): image builds for every service.
-*   [Platform architecture](architecture): deployable units, ownership boundaries and the full deployment diagram.
+*   [Platform architecture](Home#architecture): deployable units, ownership boundaries and the full deployment diagram.
 
 ## Gateway design
 
@@ -39,7 +39,7 @@ Before implementing a real bank connection, obtain its integration profile and c
 *   Define duplicate, late, unmatched and malformed response handling; timeout recovery uses the profile's supported query or reversal/advice. If no safe resolution is available, retain pending status and surface it for inspection. A missing response must not trigger an unqualified resend of a financial request. Automated settlement reconciliation is outside scope.
 *   Keep raw card credentials and sensitive ISO wire fields out of ordinary logs, event payloads, Kafka and the ML lake. Real credential retrieval/encoding must stay within the deliberately scoped cardholder-data environment.
 
-Delivery proceeds from the gRPC operation simulator to a **named synthetic ISO profile with an actual encoded request/response exchange**. The synthetic ISO increment must prove byte fixtures, response correlation, duplicates, late responses and uncertain-outcome recovery without live cards. A selected bank's certified profile would require a separate production scope, including how to verify financial outcomes; live connectivity is not a deliverable of this simplified project. The current gRPC simulator is not an ISO 8583 implementation. The [minimum gateway plan](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0d6b09ea9a324c1df4a0c8b62ff9b3a59ac983fe/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/design.md#adopted-bank-integration-and-policy-direction) records these follow-up gates.
+Delivery proceeds from the gRPC operation simulator to a **named synthetic ISO profile with an actual encoded request/response exchange**. The synthetic ISO increment must prove byte fixtures, response correlation, duplicates, late responses and uncertain-outcome recovery without live cards. A selected bank's certified profile would require a separate production scope, including how to verify financial outcomes; live connectivity is not a deliverable of this simplified project. The current gRPC simulator is not an ISO 8583 implementation. The [minimum gateway plan](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fb9d792bf7480d177a4342b2a2598ad48edbb35a/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/design.md#adopted-bank-integration-and-policy-direction) records these follow-up gates.
 
 ### Delivery sequence
 
@@ -47,10 +47,10 @@ The first working slice is hosted checkout → rules-based fraud decision → si
 
 Later gateway work adds authorization/capture and refunds; database sharding follows measured load. Feature serving and model inference arrive through the [ML serving](serving) path.
 
-The domain is in the [proposal](proposal); status is in the [roadmap](roadmap).
+The domain is in the [proposal](Home#domain); status is in the [roadmap](Home#roadmap).
 
 ## Feature-contract boundary
 
-The attempt event carries the immutable checkout context in event schema 3. See [payment flows](flows) and the [feature store](feature-store). Rules-only Fraud persists assessment claims and immutable evidence in its own database. Submission counters are observe-only; observation failures preserve valid rules outcomes. Shadow feature retrieval is disabled in every environment until the [feature-store change](roadmap#feature-store-build-order); retrieval acceptance and KServe integration are pending.
+The attempt event carries the immutable checkout context in event schema 3. See [payment flows](flows) and the [feature store](feature-store). Rules-only Fraud persists assessment claims and immutable evidence in its own database. Submission counters are observe-only; observation failures preserve valid rules outcomes. Shadow feature retrieval is disabled in every environment until the [feature-store change](feature-store#build-order); retrieval acceptance and KServe integration are pending.
 
 Authorization counts use Redis millisecond time and `(r-window,r]`; retries retain their original registration. Process changes start a conservative 60 s coverage warmup. Runtime variables and initial observation thresholds are in [CD runtime configuration](cd#runtime-configuration). The Flink controller is installed through `talos-proxmox`; the feature chart owns epoch-scoped paths below `runs/payment-gateway/flink/` in the environment platform bucket and object credentials from gateway Doppler. Checkpoint recovery for the v2 job is covered in CI and [recorded in dev](online#restart); outage/load evidence is pending.

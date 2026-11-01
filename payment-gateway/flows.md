@@ -1,10 +1,10 @@
 # Payment flows
 
-Identity, checkout and payment-authority contracts, with the checkout and recovery sequence. Deployable units and the deployment view are in the [platform architecture](architecture); the event data these flows produce is described in the [offline data](offline) and [online data](online).
+Identity, checkout and payment-authority contracts, with the checkout and recovery sequence. Deployable units and the deployment view are in the [platform architecture](Home#architecture); the event data these flows produce is described in the [offline data](offline) and [online data](online).
 
 ## Identity and checkout contract
 
-Edge loads integration IDs, SHA-256 API key hashes and synthetic flags from configuration. Payments derives merchant and customer UUIDv5 values from `(integration_id, external_seller_id)` and `(integration_id, external_buyer_id)` using the [shared vectors](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0d6b09ea9a324c1df4a0c8b62ff9b3a59ac983fe/contracts/synthetic/identity-vectors.json). There is no Accounts service or merchant/customer provisioning call. Buyer authentication stays at the marketplace; the gateway receives account ages and commerce facts in one immutable payment snapshot.
+Edge loads integration IDs, SHA-256 API key hashes and synthetic flags from configuration. Payments derives merchant and customer UUIDv5 values from `(integration_id, external_seller_id)` and `(integration_id, external_buyer_id)` using the [shared vectors](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fb9d792bf7480d177a4342b2a2598ad48edbb35a/contracts/synthetic/identity-vectors.json). There is no Accounts service or merchant/customer provisioning call. Buyer authentication stays at the marketplace; the gateway receives account ages and commerce facts in one immutable payment snapshot.
 
 `POST /v1/payments` accepts `order_reference`, `seller` and `buyer` (`external_id`, `account_created_at`), `amount` (`minor_units`, `currency`), `items` (`product_id`, `category`, `condition`, `quantity`, integer `unit_price` in the total currency), `shipping_address` (`name`, `line1`, `line2`, `city`, `region`, `postal_code`, `country`) and an absolute HTTPS `return_url`. It requires `Authorization: Bearer <integration API key>` and `Idempotency-Key`; `GET /v1/payments/{payment_id}` uses the same integration credential. The response supplies `payment_id`, `session_id`, `checkout_token`, `checkout_url` and `expires_at`. Repeating a key with changed content conflicts; order references are unique per integration.
 
@@ -40,7 +40,7 @@ Financial postings are distinct from domain workflow events and integration mess
 
 Event schema version 3 retains separate lifecycle facts. Each `AttemptStarted` carries an immutable `context` (merchant, customer and checkout snapshot) alongside signals, matching both Payments state and its Fraud request. Consumers can build attempt features without joining `PaymentCreated`; assessed-history features still wait for the committed risk decision. Payments commits the start/idempotency claim before calling Fraud and records its result before processor effects. Kafka/Flink are outside that synchronous path.
 
-Event schemas and representative Go/Python serialization fixtures live in [`contracts/payments/v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0d6b09ea9a324c1df4a0c8b62ff9b3a59ac983fe/contracts/payments/v1); compact table-driven domain tests check lifecycle transitions and rejection rules. Refunds and the financial journal remain later work.
+Event schemas and representative Go/Python serialization fixtures live in [`contracts/payments/v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fb9d792bf7480d177a4342b2a2598ad48edbb35a/contracts/payments/v1); compact table-driven domain tests check lifecycle transitions and rejection rules. Refunds and the financial journal remain later work.
 
 ## Checkout and recovery sequence
 

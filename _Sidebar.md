@@ -1,11 +1,5 @@
 [Home](Home)
 
-**Overview**
-
-*   [Proposal](proposal)
-*   [Architecture](architecture)
-*   [Roadmap](roadmap)
-
 **Payment gateway**
 
 *   [Architecture](architecture)
@@ -30,6 +24,11 @@
 **LLM**
 
 *   [Agents](agents)
+*   [Inference](inference)
+*   [LLM benchmark](benchmark)
+*   [Agent gateway](gateway)
+*   [RAG](rag)
+*   [Observability](observability)
 
 **Deployment**
 
