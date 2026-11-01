@@ -1,6 +1,6 @@
 # Feature store
 
-Feast holds the fraud features in two stores: an online store (Redis) for decision-time lookups by Go Fraud, and an offline store for point-in-time training data. One versioned feature definition governs both. Code: [`src/data-pipeline/feast`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fef06b72e607afe0a441f5905f0eb652b844e5a8/src/data-pipeline/feast); definition: [`contracts/features`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fef06b72e607afe0a441f5905f0eb652b844e5a8/contracts/features); reference implementation: [`src/data-pipeline/features`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fef06b72e607afe0a441f5905f0eb652b844e5a8/src/data-pipeline/features).
+Feast holds the fraud features in two stores: an online store (Redis) for decision-time lookups by Go Fraud, and an offline store for point-in-time training data. One versioned feature definition governs both. Code: [`src/data-pipeline/feast`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9744785ee278ba58b72ede0669110658d5dec418/src/data-pipeline/feast); definition: [`contracts/features`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9744785ee278ba58b72ede0669110658d5dec418/contracts/features); reference implementation: [`src/data-pipeline/features`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9744785ee278ba58b72ede0669110658d5dec418/src/data-pipeline/features).
 
 The build order for the offline store, materialization, TTLs and feature services is [below](#build-order).
 
@@ -12,7 +12,7 @@ Keys are integration-scoped customer and payment-method identities. Request feat
 |---|---|---|---|
 | Request | amount, customer account age, IP and shipping country mismatch | Request context | Done |
 | Short history | customer and method attempt counts over 5 minutes, 1 hour and 24 hours; distinct customer devices over 24 hours | Flink | Flink computes v2 window features into the feature journal topic; online and offline stores follow the [build order](#build-order) |
-| Long history | 7- and 30-day attempt, amount, decided, declined and distinct counts and decline rates per customer and payment method, at daily anchors | DP3 Spark over Silver into `gold.feat_customer_daily` and `gold.feat_payment_method_daily` ([`fraud-history-batch-v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fef06b72e607afe0a441f5905f0eb652b844e5a8/contracts/features/fraud-history-batch-v1.yaml)); Feast materialization planned | Offline tables implemented |
+| Long history | 7- and 30-day attempt, amount, decided, declined and distinct counts and decline rates per customer and payment method, at daily anchors | DP3 Spark over Silver into `gold.feat_customer_daily` and `gold.feat_payment_method_daily` ([`fraud-history-batch-v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9744785ee278ba58b72ede0669110658d5dec418/contracts/features/fraud-history-batch-v1.yaml)); Feast materialization planned | Offline tables implemented |
 
 Labels, scenario and oracle fields, and anything that happens after the attempt (decision, outcome, payment status) are never features.
 
