@@ -24,7 +24,7 @@
 
 *   [Agents](agents)
 *   [Inference](inference)
-*   [LLM benchmark](benchmark)
+*   [Policy](policy)
 *   [Agent gateway](gateway)
 *   [RAG](rag)
 *   [Observability](llm-observability)
