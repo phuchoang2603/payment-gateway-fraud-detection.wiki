@@ -8,7 +8,7 @@ The system has three layers on one shared Kubernetes platform: the payment gatew
 
 ### Data
 
-*   **Payment events:** one lifecycle event per payment change, from the Payments ledger through outbox CDC (online) or the historical generator (offline). Contract: [payment events](payment-events); wire format: [`contracts/payments/v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fb9d792bf7480d177a4342b2a2598ad48edbb35a/contracts/payments/v1).
+*   **Payment events:** one lifecycle event per payment change, from the Payments ledger through outbox CDC (online) or the historical generator (offline). Contract: [payment events](payment-events); wire format: [`contracts/payments/v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c21d3f36976c423584700aac6c6801d6f948a3c0/contracts/payments/v1).
 *   **Fraud labels:** simulation truth and chargebacks per attempt, available later than the attempt. Contract: [fraud labels](fraud-labels).
 *   **Attempt context:** customer, merchant, order, device, network and payment-method fingerprints carried on each attempt, curated into Silver attempts ([offline data](offline)).
 
@@ -119,7 +119,7 @@ Only Edge `/checkout/*` is publicly routed. Internal APIs are ClusterIP-only beh
 
 Status of each capability, grouped like the course rubric. **Done** means implemented and exercised with recorded results on the linked page; **in progress** means implementation is under review; **planned** means designed but not built. Course tools are replaced by platform equivalents where noted (Argo Workflows for Airflow, OpenMetadata for DataHub, Kubeflow Model Registry for MLflow, GitHub Actions for Jenkins).
 
-Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fb9d792bf7480d177a4342b2a2598ad48edbb35a/openspec/changes); finished changes are archived there.
+Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c21d3f36976c423584700aac6c6801d6f948a3c0/openspec/changes); finished changes are archived there.
 
 ### Data platform
 
@@ -130,8 +130,8 @@ Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/paym
 | Online generator | Late arrivals and streaming duplicates | [Online data](online) | Done; see [evidence](online#evidence) |
 | Spark jobs | Baseline, skew, schema evolution, duplicates, integrated into pipelines | [Offline data](offline) | Running on prod v19; optimizations recorded from the backfill |
 | Flink jobs | Baseline, late arrivals, duplicates, windows, dead-letter topic; output ends at the feature journal topic | [Online data](online) | Done except a Flink UI metrics-panel capture; see [evidence](online#evidence) |
-| Storage | Lakehouse compaction, partitioning, Z-order; ClickHouse warehouse indexing (`ORDER BY`, skip indexes) | [Storage](storage) | Layout done on v19; mart `EXPLAIN` evidence waits for the backfilled window |
-| Orchestration | DP1 (raw → Bronze), then `dp-pipeline` (Silver, Gold, marts), each layer with ingest, validate and publish stages | [Orchestration and governance](orchestration-governance) | DP1 done; backfill through April done, May onward running |
+| Storage | Lakehouse compaction, partitioning, Z-order; ClickHouse warehouse indexing (`ORDER BY`, skip indexes) | [Storage](storage) | Partitioning, write order and mart codecs done on v19; compaction, Z-order and mart `EXPLAIN` evidence after the backfill |
+| Orchestration | DP1 (raw → Bronze), then `dp-pipeline`: Silver, then Gold and the marts side by side, each layer with ingest, validate and publish stages; unchanged stages skipped | [Orchestration and governance](orchestration-governance) | DP1 done; backfill through 2026-08-31 done, September–October running |
 | Incremental curation | Silver and Gold take a day range and overwrite only those days, so the daily run and a backfill are the same job; CI checks daily runs against one backfill for both | [Offline data](offline) | Done; prod backfill month by month |
 | Governance | Lineage and validation for DP1–DP3 in the catalog | [Orchestration and governance](orchestration-governance) | Done: source-to-marts lineage, 58 passing tests |
 | Schemas | SCD2 dimensions, `feat_` tables with `event_timestamp`/`created`, naming conventions, relationships | [Offline data](offline) | Done |
@@ -167,7 +167,7 @@ Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/paym
 | Area | Capability | Page | Status |
 |---|---|---|---|
 | Verification | Coverage, equivalence partitioning and boundary values, mutation testing (> 80% on changed code), property-based tests, load tests | [CI](ci) | Partial |
-| CI/CD | Test, build and deploy for services and pipelines | [CI](ci), [CD](cd) | Done for services and generator; pipelines in progress |
+| CI/CD | Test, build and deploy for services and pipelines | [CI](ci), [CD](cd) | Done |
 | Routing | Gateway in front of services, HTTPS | [Security](security) | Done for Edge |
 | Infrastructure as code | Cluster and cloud provisioning, configuration | [Infrastructure](infra) | Done (platform repository) |
 | Observability | Metrics, logs and traces for services | [Observability](observability) | Done for Go services |

@@ -4,7 +4,7 @@ Argo Workflows orchestrates the finite data pipelines; OpenMetadata is the catal
 
 ## Workflows
 
-All templates live in the [`data-pipelines` chart](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fb9d792bf7480d177a4342b2a2598ad48edbb35a/infra/charts/data-pipelines) in the `data` namespace.
+All templates live in the [`data-pipelines` chart](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c21d3f36976c423584700aac6c6801d6f948a3c0/infra/charts/data-pipelines) in the `data` namespace.
 
 | Workflow | Stages | Status |
 |---|---|---|
@@ -33,7 +33,7 @@ The spot pool is capped at 12 nodes / 48 vCPU / 192 GiB. Allowed sizes are `larg
 
 ## Data products and contracts
 
-Each data product lives in one folder under [`contracts/data-products/`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fb9d792bf7480d177a4342b2a2598ad48edbb35a/contracts/data-products): an [ODPS](https://github.com/bitol-io/open-data-product-standard) descriptor `product.odps.yaml` and one [ODCS](https://github.com/bitol-io/open-data-contract-standard) contract per output port. Contracts are the authoritative schema, field meanings and quality rules; product, contract and dataset versions are independent.
+Each data product lives in one folder under [`contracts/data-products/`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c21d3f36976c423584700aac6c6801d6f948a3c0/contracts/data-products): an [ODPS](https://github.com/bitol-io/open-data-product-standard) descriptor `product.odps.yaml` and one [ODCS](https://github.com/bitol-io/open-data-contract-standard) contract per output port. Contracts are the authoritative schema, field meanings and quality rules; product, contract and dataset versions are independent.
 
 | Product | Ports | Reference |
 |---|---|---|
@@ -43,7 +43,7 @@ Each data product lives in one folder under [`contracts/data-products/`](https:/
 | `gold-features` | `dim-customer`, `feat-customer-daily`, `feat-payment-method-daily`, `label-attempt` | [customer dimension](dim-customer), [customer features](feat-customer-daily), [payment-method features](feat-payment-method-daily), [attempt labels](label-attempt) |
 | `payment-marts` | `fact-payment-attempt`, `fact-merchant-day`, `build-info` | [attempt fact](fact-payment-attempt), [merchant day](fact-merchant-day), [build info](build-info) |
 
-Each contract has a generated reference under [`products/<product>/`](products). CI lints every descriptor and contract with the pinned native tools and diffs each reference against a fresh export (`bash scripts/ci-checks.sh contracts`). Regenerate a reference with the export command in [`scripts/ci-checks.sh`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fb9d792bf7480d177a4342b2a2598ad48edbb35a/scripts/ci-checks.sh) after changing a contract.
+Each contract has a generated reference under [`products/<product>/`](products). CI lints every descriptor and contract with the pinned native tools and diffs each reference against a fresh export (`bash scripts/ci-checks.sh contracts`). Regenerate a reference with the export command in [`scripts/ci-checks.sh`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c21d3f36976c423584700aac6c6801d6f948a3c0/scripts/ci-checks.sh) after changing a contract.
 
 Historical source contracts describe schema and meaning only. Bronze, Silver, gold and marts contracts carry executable ClickHouse SQL quality rules, each returning a violation count that must be zero, which the checks stage runs as native OpenMetadata test cases. Each rule's table comes from its contract's server database: lakehouse rules run against the audited Iceberg snapshot, and marts rules against the build's `__staging` tables while their results attach to the live tables.
 
@@ -65,7 +65,7 @@ Pipelines publish lineage (historical source and Kafka topics → Bronze → Sil
 
 ### Grafana dashboards
 
-Three dashboards (payments overview, merchant drill-down, fraud outcomes) live in [`infra/charts/data-pipelines/dashboards`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fb9d792bf7480d177a4342b2a2598ad48edbb35a/infra/charts/data-pipelines/dashboards) and ship as ConfigMaps labelled `grafana_dashboard: "1"` for the platform Grafana sidecar. They query only `marts.*` through the datasource UID `clickhouse-marts` as the read-only `grafana` user. They are not catalogued in OpenMetadata. The platform provides:
+Three dashboards (payments overview, merchant drill-down, fraud outcomes) live in [`infra/charts/data-pipelines/dashboards`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c21d3f36976c423584700aac6c6801d6f948a3c0/infra/charts/data-pipelines/dashboards) and ship as ConfigMaps labelled `grafana_dashboard: "1"` for the platform Grafana sidecar. They query only `marts.*` through the datasource UID `clickhouse-marts` as the read-only `grafana` user. They are not catalogued in OpenMetadata. The platform provides:
 
 1.  the `grafana-clickhouse-datasource@4.23.3` plugin in the VictoriaMetrics stack's Grafana;
 2.  a datasource named `ClickHouse marts` with UID `clickhouse-marts`: host `clickhouse.data.svc.cluster.local`, port 9000, native protocol, no TLS, user `grafana`, default database `marts`;
@@ -74,7 +74,7 @@ Three dashboards (payments overview, merchant drill-down, fraud outcomes) live i
 5.  dashboard sidecar coverage of namespace `data`, with `folderAnnotation: grafana_folder`;
 6.  if a NetworkPolicy restricts `data`, a rule allowing `observability/grafana` to reach `data/clickhouse` on TCP 9000.
 
-On prod the `grafana` user's profile allows `max_execution_time` up to 65 seconds, because clickhouse-go under the plugin sends the time left to its 60-second request deadline plus 5 seconds; a lower cap rejects every query. The historical policy is rule-based and records no risk score, so the fraud dashboard tables risk decisions against simulation truth instead of a score histogram. The screenshots cover May 2026, the first backfilled month inside the 180-day window.
+On prod the `grafana` user's profile allows `max_execution_time` up to 65 seconds, because clickhouse-go under the plugin sends the time left to its 60-second request deadline plus 5 seconds; a lower cap rejects every query. The historical policy is rule-based and records no risk score, so the fraud dashboard tables risk decisions against simulation truth instead of a score histogram. The screenshots cover May 2026, the first backfilled month inside the 180-day window the marts kept then; the window is now 90 days, so the live dashboards start at 2026-08-04.
 
 ![Payments overview: daily attempts, approval and risk-decline rate, amounts, top merchants and a 56.4% hot-merchant share](images/grafana-payments-overview.png)
 
@@ -84,7 +84,7 @@ On prod the `grafana` user's profile allows `max_execution_time` up to 65 second
 
 ### RAG knowledge workflow and AI assets
 
-The RAG pipeline's `rag-knowledge` workflow also runs in `data`, from the [`rag-pipeline` chart](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fb9d792bf7480d177a4342b2a2598ad48edbb35a/infra/charts/rag-pipeline). It is governed the same way: the knowledge-base contract's checks run through the shared checks image, and its exit handler publishes the run status and the lineage from the corpus container to `knowledge.chunks`. See [RAG](rag#governance).
+The RAG pipeline's `rag-knowledge` workflow also runs in `data`, from the [`rag-pipeline` chart](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c21d3f36976c423584700aac6c6801d6f948a3c0/infra/charts/rag-pipeline). It is governed the same way: the knowledge-base contract's checks run through the shared checks image, and its exit handler publishes the run status and the lineage from the corpus container to `knowledge.chunks`. See [RAG](rag#governance).
 
 ## Schema registry
 

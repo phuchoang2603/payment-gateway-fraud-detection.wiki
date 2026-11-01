@@ -2,9 +2,9 @@
 
 The offline path turns a reproducible synthetic history into curated tables and analytics. The historical generator writes immutable per-day Parquet datasets to object storage, standing in for an export from another department. DP1 ingests them into Bronze. One pipeline, `dp-pipeline`, then builds Silver, the Gold feature tables and the ClickHouse marts for a range of UTC days, auditing and publishing each layer before the next reads it. Each data problem the generator introduces is solved by a pipeline stage.
 
-*   Generator code: [`src/data-pipeline/simulator/simulator`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fb9d792bf7480d177a4342b2a2598ad48edbb35a/src/data-pipeline/simulator/simulator) (`world.py`, `lifecycle.py`, `historical.py`, `store.py`).
-*   Pipeline code: [`src/data-pipeline/batch/batch`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fb9d792bf7480d177a4342b2a2598ad48edbb35a/src/data-pipeline/batch/batch) (Spark and ClickHouse jobs) and [`src/data-pipeline/openmetadata/openmetadata`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fb9d792bf7480d177a4342b2a2598ad48edbb35a/src/data-pipeline/openmetadata/openmetadata) (checks, publish, lineage).
-*   Design: the [`payment-data-pipeline`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fb9d792bf7480d177a4342b2a2598ad48edbb35a/openspec/changes/payment-data-pipeline/design.md) change. Workflows, contracts and the catalog are on [orchestration and governance](orchestration-governance); table layout and the warehouse are on [storage](storage).
+*   Generator code: [`src/data-pipeline/simulator/simulator`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c21d3f36976c423584700aac6c6801d6f948a3c0/src/data-pipeline/simulator/simulator) (`world.py`, `lifecycle.py`, `historical.py`, `store.py`).
+*   Pipeline code: [`src/data-pipeline/batch/batch`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c21d3f36976c423584700aac6c6801d6f948a3c0/src/data-pipeline/batch/batch) (Spark and ClickHouse jobs) and [`src/data-pipeline/openmetadata/openmetadata`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c21d3f36976c423584700aac6c6801d6f948a3c0/src/data-pipeline/openmetadata/openmetadata) (checks, publish, lineage).
+*   Design: the [`payment-data-pipeline`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c21d3f36976c423584700aac6c6801d6f948a3c0/openspec/changes/payment-data-pipeline/design.md) change. Workflows, contracts and the catalog are on [orchestration and governance](orchestration-governance); table layout and the warehouse are on [storage](storage).
 
 ## Data problems and how they are solved
 
@@ -31,7 +31,7 @@ Both were checked by reading the manifest and Parquet files back from storage: n
 
 ### Generation and reruns
 
-[`historical-dev.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fb9d792bf7480d177a4342b2a2598ad48edbb35a/src/data-pipeline/simulator/configs/historical-dev.yaml) and [`historical-full.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fb9d792bf7480d177a4342b2a2598ad48edbb35a/src/data-pipeline/simulator/configs/historical-full.yaml) define dates, entity counts, skew, duplicates, schema changes and the output root. The chart supplies `SIMULATOR_CONFIG`, `GENERATOR_MODE`, `SHARD_INDEX`, `SHARD_COUNT`, `GENERATOR_WORKERS` and `GENERATOR_CONTRACTS`; credentials come from Secrets.
+[`historical-dev.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c21d3f36976c423584700aac6c6801d6f948a3c0/src/data-pipeline/simulator/configs/historical-dev.yaml) and [`historical-full.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c21d3f36976c423584700aac6c6801d6f948a3c0/src/data-pipeline/simulator/configs/historical-full.yaml) define dates, entity counts, skew, duplicates, schema changes and the output root. The chart supplies `SIMULATOR_CONFIG`, `GENERATOR_MODE`, `SHARD_INDEX`, `SHARD_COUNT`, `GENERATOR_WORKERS` and `GENERATOR_CONTRACTS`; credentials come from Secrets.
 
 Submit `argo submit -n data --from workflowtemplate/generate-historical`. Shards write per-day Parquet parts, split into `.v2` and `.v3` event files, followed by `_day.json` completion markers. `config.json` pins the configuration and generator digest; `manifest.json` publishes the final inventory and totals. Reruns skip complete days, regenerate incomplete days and refuse changed inputs or an already published version.
 
@@ -47,7 +47,7 @@ flowchart LR
     kafka["Kafka topics"] -->|"dp1-bronze: offsets read from the rows"| bronze
     bronze[("Bronze<br/>days(occurred_at)")] -->|"silver: Bronze days D-1..D+1"| silver
     silver[("Silver<br/>payment_day")] -->|"gold: one longest window before D"| gold[("Gold features,<br/>labels, dim_customer")]
-    silver -->|"marts: one day at a time"| marts[("ClickHouse marts<br/>90 days")]
+    silver -->|"marts: 64 hash buckets"| marts[("ClickHouse marts<br/>90 days")]
     gold --> feast["Feast / training"]
     marts --> grafana["Grafana"]
 ```
@@ -77,7 +77,7 @@ Prod v19 Bronze holds 983,727,083 events (2,904 files, 113.7 GB) and 192,204,996
 
 ### Silver
 
-Silver is payment-scoped. Every event of a payment occurs within its 60-minute expiry, so a payment belongs to the UTC day of its first event, its `payment_day`. A run over `[start, end]` reads Bronze `occurred_at` days `start − 1` to `end + 1`, keeps the payments whose `payment_day` is in the range, and overwrites only those days. Labels are overwritten by availability day and link to the attempts of the 45 days before. Code: [`batch/silver/curate.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fb9d792bf7480d177a4342b2a2598ad48edbb35a/src/data-pipeline/batch/batch/silver/curate.py).
+Silver is payment-scoped. Every event of a payment occurs within its 60-minute expiry, so a payment belongs to the UTC day of its first event, its `payment_day`. A run over `[start, end]` reads Bronze `occurred_at` days `start − 1` to `end + 1`, keeps the payments whose `payment_day` is in the range, and overwrites only those days. Labels are overwritten by availability day and link to the attempts of the 45 days before. Code: [`batch/silver/curate.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c21d3f36976c423584700aac6c6801d6f948a3c0/src/data-pipeline/batch/batch/silver/curate.py).
 
 *   **`silver.payment_events`:** one row per `event_id`, partitioned by `payment_day` and written in `occurred_at` order. Republished copies (same content, later `recorded_at`) collapse to the earliest. Copies that differ in any other business field are conflicts: the whole payment goes to `silver.rejected_events`.
 *   **`silver.rejected_events`:** all rows of a conflicting payment, excluded from the accepted tables, partitioned by `partition_day` (the payment's day, or a rejected label's availability day).
@@ -88,7 +88,7 @@ Deduplication is one shuffle on `event_id` within the run's payments, so its cos
 
 ### Gold: offline features
 
-The `gold` stage is the Spark batch layer of a Lambda design; Flink is the speed layer and owns the 5-minute, 1-hour and 24-hour windows for both history and live. Gold reads the Silver snapshots the run just published and writes four Iceberg tables. Code: [`batch/gold/features.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fb9d792bf7480d177a4342b2a2598ad48edbb35a/src/data-pipeline/batch/batch/gold/features.py), [`batch/gold/windows.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fb9d792bf7480d177a4342b2a2598ad48edbb35a/src/data-pipeline/batch/batch/gold/windows.py); definition: [`fraud-history-batch-v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fb9d792bf7480d177a4342b2a2598ad48edbb35a/contracts/features/fraud-history-batch-v1.yaml).
+The `gold` stage is the Spark batch layer of a Lambda design; Flink is the speed layer and owns the 5-minute, 1-hour and 24-hour windows for both history and live. Gold reads the Silver snapshots the run just published and writes four Iceberg tables. Code: [`batch/gold/features.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c21d3f36976c423584700aac6c6801d6f948a3c0/src/data-pipeline/batch/batch/gold/features.py), [`batch/gold/windows.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c21d3f36976c423584700aac6c6801d6f948a3c0/src/data-pipeline/batch/batch/gold/windows.py); definition: [`fraud-history-batch-v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c21d3f36976c423584700aac6c6801d6f948a3c0/contracts/features/fraud-history-batch-v1.yaml).
 
 *   **Features at daily anchors.** `feat_customer_daily` and `feat_payment_method_daily` hold 7- and 30-day counts, amounts, decided and declined counts, decline rates and distinct counts at each UTC midnight `s`, over attempts with `s − window <= coalesce(attempted_at, started_at) < s` and `started_at < s` (outcome counts also need `outcome_at < s`). A row is written only where a value changes, so the value at time `t` is the entity's latest row with `event_timestamp <= t`; an entity with no such row is unknown. A window's columns are null until Silver covers the whole window. `created` is the pinned `silver.attempts` commit time.
 *   **Exact from one window of history.** `window_states` computes values from attempt intervals at `DailyAnchors`, starting from a baseline at the range's first midnight. A run therefore needs only one longest window of history before its range, and daily runs build exactly what one backfill builds (checked in CI).
@@ -102,39 +102,49 @@ ClickHouse builds `marts.fact_payment_attempt` and `marts.fact_merchant_day` fro
 
 ## Prod v19 run
 
-Bronze v19, then `dp-backfill` from 2025-10-29 on the prod cluster (11 spot executors × 3 cores, drivers on on-demand nodes). Minutes per stage, from the Argo node times:
+Bronze v19, then `dp-backfill` from 2025-10-29 on the prod cluster (11 spot executors × 3 cores, drivers on on-demand nodes). Minutes per stage, from the Argo node times. Until June the stages ran in one line and `check-gold` audited Gold and the marts together; from July Gold and the marts run side by side, so the month total no longer includes the mart build:
 
-| Month | Run | silver | check-silver | gold | marts | check-gold | Month total |
-|---|---|---|---|---|---|---|---|
-| 2025-10 (3 days) | `dp-backfill-ljwl7` | 4 | 1 | 3 | 0 | 2 | 13 |
-| 2025-11 | `dp-backfill-ljwl7` | 10 | 5 | 12 | 0 | 7 | 37 |
-| 2025-12 | `dp-backfill-ljwl7` | 12 | 9 | 13 | 0 | 15 | 51 |
-| 2026-01 | `dp-backfill-ljwl7` | 13 | 11 | 19 | 0 | 21 | 68 |
-| 2026-02 | `dp-backfill-6pqtr` | 11 | 12 | 12 | 0 | 23 | 62 |
-| 2026-03 | `dp-backfill-7xxsm` | 13 | 18 | 17 | 0 | 28 | 103 |
-| 2026-04 | `dp-backfill-np6cn` | 9 | 3 | 8 | 0 | 9 | 33 |
-| 2026-05 | `dp-backfill-drbzt` | 15 | 4 | running | | | |
+| Month | Run | silver | check-silver | gold | check-gold | marts | check-marts | Month total |
+|---|---|---|---|---|---|---|---|---|
+| 2025-10 (3 days) | `dp-backfill-ljwl7` | 4 | 1 | 3 | 2 | 0 | | 13 |
+| 2025-11 | `dp-backfill-ljwl7` | 10 | 5 | 12 | 7 | 0 | | 37 |
+| 2025-12 | `dp-backfill-ljwl7` | 12 | 9 | 13 | 15 | 0 | | 51 |
+| 2026-01 | `dp-backfill-ljwl7` | 13 | 11 | 19 | 21 | 0 | | 68 |
+| 2026-02 | `dp-backfill-6pqtr` | 11 | 12 | 12 | 23 | 0 | | 62 |
+| 2026-03 | `dp-backfill-7xxsm` | 13 | 18 | 17 | 28 | 0 | | 103 |
+| 2026-04 | `dp-backfill-np6cn` | 9 | 3 | 8 | 9 | 0 | | 33 |
+| 2026-05 | `dp-backfill-drbzt` | 15 | 4 | 15 | 10.5 | 5.3 | | 52 |
+| 2026-06 | `dp-backfill-wjc8k` | 9 | 3.6 | 9 | 14.5 | 20.5 | | 61 |
+| 2026-07 | `dp-backfill-8h7gq` | 15 | 4 | 14 | 10 | 0.5 | 1.1 | 44 |
+| 2026-08 | `dp-backfill-8h7gq` | 14.5 | 3.8 | 13.7 | 11.1 | 7.7 | 1.1 | 44 |
 
-The marts take no time before May because those days are older than the 180-day window. From November to March the Spark stages stay flat, because each run reads only its range, but the checks grow with every published month, because they audited whole tables. April is the first month with range-scoped checks: 3 and 9 minutes instead of 18 and 28.
+What the table shows:
+
+*   **Spark stays flat.** Silver and Gold read only their range, so they take 9–19 minutes a month whatever the history before them.
+*   **Whole-table checks grew; range-scoped ones do not.** From November to March the checks audited whole tables and grew with every published month (March: 18 + 28 minutes). From April each rule reads only the audited commit's range: 3–4 and 9–15 minutes.
+*   **The mart window.** Until May the backfilled days were older than the mart window and built nothing. June rebuilt 56 days one day at a time, rescanning the whole label summary for each (20.5 minutes, about 22 s a day). From July the window is 90 days (from 2026-08-04 on 2026-11-01), so July builds nothing, and August's 28 days were joined in 64 hash buckets (7.7 minutes, about 16.5 s a day) while Gold ran.
+*   **Gold and the marts side by side.** July and August took 44 minutes: Silver, its checks, Gold and its checks, with the mart build hidden behind Gold.
+*   **Failures cost one month.** A month's failure stopped the backfill and the next run resumed at that month; after a later stage failed, a re-run now skips the stages whose output is already on `main` (see [pipeline](#pipeline)). Silver over three months at once overflowed the executors' 24 GiB of local disk, so the backfill stays monthly.
 
 ![Before: whole-table checks grow month by month (November to January)](images/argo-backfill-unscoped-checks.png)
 
 ![After: April with range-scoped checks, then May's first marts build](images/argo-backfill-scoped-checks.png)
 
-Published row counts (Iceberg `main`):
+Published row counts (Iceberg `main`, 2025-10-29 to 2026-08-31; the backfill continues to 2026-10-28):
 
-| Table | Rows | Covers |
-|---|---|---|
-| `silver.payment_events` | 584,836,022 | 2025-10-29 to 2026-05-31 |
-| `silver.attempts` | 115,915,077 | 2025-10-29 to 2026-05-31 |
-| `silver.labels` | 116,513,105 | 2025-10-29 to 2026-05-31 |
-| `silver.rejected_events` | 0 | 2025-10-29 to 2026-05-31 |
-| `gold.dim_customer` | 17,738,110 | 2025-10-29 to 2026-04-30 |
-| `gold.feat_customer_daily` | 176,997,829 | 2025-10-29 to 2026-04-30 |
-| `gold.feat_payment_method_daily` | 184,503,875 | 2025-10-29 to 2026-04-30 |
-| `gold.label_attempt` | 100,943,225 | 2025-10-29 to 2026-04-30 |
+| Table | Rows |
+|---|---|
+| `silver.payment_events` | 811,615,605 |
+| `silver.attempts` | 160,860,987 |
+| `silver.labels` | 161,710,464 |
+| `silver.rejected_events` | 0 |
+| `gold.dim_customer` | 29,057,482 |
+| `gold.feat_customer_daily` | 291,919,198 |
+| `gold.feat_payment_method_daily` | 304,404,578 |
+| `gold.label_attempt` | 161,710,464 |
+| `marts.fact_payment_attempt` | 13,921,891 (2026-08-04 to 2026-08-31, the 90-day window so far; 1.91 GiB, 147 bytes a row) |
 
-Every Silver and Gold rule passed in OpenMetadata: 58 tests on 15 tables. Lineage runs from the v19 dataset through Bronze and Silver to the Gold tables and marts; see [orchestration and governance](orchestration-governance#catalog).
+Every Silver, Gold and mart rule passed in OpenMetadata: 58 tests on 15 tables. Lineage runs from the v19 dataset through Bronze and Silver to the Gold tables and marts; see [orchestration and governance](orchestration-governance#catalog).
 
 ## Optimization techniques
 
@@ -142,16 +152,21 @@ Each technique was adopted after a measured failure or cost on the v19 backfill;
 
 | Technique | Problem | Result |
 |---|---|---|
-| Range model: overwrite only the run's days | Full-history recomputes grew with history; rebuilding every customer's `dim_customer` history was OOMKilled in January | Silver 9–15 minutes a month from November to May |
+| Range model: overwrite only the run's days | Full-history recomputes grew with history; rebuilding every customer's `dim_customer` history was OOMKilled in January | Silver 9–15 minutes a month from November to August |
 | Payment-day partitions, rows written in time order | Time filters scanned whole tables | Gold, checks and marts prune to the run's days through partitions and file statistics |
 | Local fanout writes for day-laid input | The hash distribution shuffle wrote 202 GB on the DP1 historical write (below) | Historical Bronze and Silver write without that shuffle |
 | Narrow deduplication within the range | A broadcast of v19's 20M duplicated event IDs exceeded the driver's result size | One shuffle on `event_id` per month |
-| Change-point feature rows | One row per entity per day would be about 1.1B rows a year per table | 177M customer and 185M card rows for six months |
+| Change-point feature rows | One row per entity per day would be about 1.1B rows a year per table | 292M customer and 304M card rows for ten months |
 | XOR sweep for familiar devices | Joining every attempt to its customer's device intervals was OOMKilled even per month | One ordered window pass per customer |
 | `persist(MEMORY_AND_DISK)` instead of `localCheckpoint` | Spot reclaims lost locally checkpointed blocks and failed the stage | Lost blocks are recomputed from lineage |
 | Range-scoped checks (`additional_table_filters`) | Whole-table checks grew every month; scoping through a `SELECT *` subquery ran ClickHouse out of memory | check-silver + check-gold: 18 + 28 minutes (March) → 3 + 9 (April) |
-| Per-day mart insert, day's attempts as the hash build side | The monthly sort-merge join exceeded the marts user's 2 GiB in May | One day: 515,302 rows, 1.10 GiB peak, 66 s |
+| Branch reset before the `dim_customer` rewrite | Its delete and append are two commits; a retry after a failure between them read the delete and would have dropped history | Every attempt starts from `main` |
 | Gold executor 9g + 3g → 7g + 5g, `MALLOC_ARENA_MAX=2` | Gold executors were OOMKilled in native memory while tasks peaked at 331 MB | Same 12 GiB pod, more room outside the heap |
+| Label summary in 8 hash passes of its own columns | June's summary read every label column in one group-by and exceeded the marts user's 2 GiB | One pass: 822 MiB, 18 s |
+| Mart fact joined in 64 hash buckets of staged attempts and labels | The monthly sort-merge join exceeded 2 GiB in May; the per-day joins that replaced it rescanned all labels for every day | August: 28 days in 7.7 minutes (16.5 s a day; June's per-day build took 22 s a day) |
+| ZSTD on the ID and fingerprint columns, 90-day window | Random UUIDs and hashes took about 240 bytes a row under LZ4; a 180-day window and its staging copies would not fit the 30 GiB volume | 147 bytes a row; the 90-day fact is about 6 GiB |
+| Gold and the marts side by side | The mart build waited for Gold although it reads only Silver | July and August: 44 minutes a month, the mart build behind Gold |
+| Skip a stage whose output is already on `main` | A re-run after a later failure rebuilt every layer (June's re-run redid 22 minutes of published Silver and Gold) | Plan steps compare range, input snapshots and batch image; a re-run resumes at the failed stage |
 | Drivers on on-demand nodes, executors on spot | A reclaimed driver restarts the whole application | Spot loss costs only executor retries |
 
 ![DP1 historical write before local fanout: 202 GB of shuffle write for the hash distribution](images/spark-dp1-hash-write-stages.png)
