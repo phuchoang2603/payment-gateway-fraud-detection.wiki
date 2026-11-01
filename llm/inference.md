@@ -2,7 +2,7 @@
 
 Self-hosted chat and embedding models for the agents and the RAG pipeline. Every caller reaches them through the [agent gateway](gateway); nothing calls a model server directly.
 
-*   Chart: [`infra/charts/llm-platform`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/30a4ec5b4df5b5cb37ed0ee74b754d466adc608c/infra/charts/llm-platform) (`models.yaml`, values `models`). Application `llm-platform` in namespace `llm`, enabled on dev and disabled on prod until the prod GPU pool is launched.
+*   Chart: [`infra/charts/llm-platform`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/eb983077f3dff459964570c629f70d16cef10ee1/infra/charts/llm-platform) (`models.yaml`, values `models`). Application `llm-platform` in namespace `llm`, enabled on dev and disabled on prod until the prod GPU pool is launched.
 *   Platform prerequisites (KServe 0.21 `LLMInferenceService` presets, the GPU DRA driver, agentgateway) come from the platform repository.
 
 ## Models
