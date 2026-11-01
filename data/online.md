@@ -2,8 +2,21 @@
 
 The online path is live gateway traffic. The live simulator drives the gateway's public APIs at current time, Payments writes authoritative events that reach Kafka through outbox CDC, and a PyFlink job turns them into v2 window features on the feature journal topic `fraud.feature-updates.v2.<epoch>`, with per-record rejects on `fraud.feature-rejects.v1.<epoch>`. The streaming path ends at those two topics: Feast and Go Fraud's feature retrieval are disabled until the [feature-store change](feature-store#build-order). Bronze also ingests the same topics in Kafka mode; see [offline data](offline).
 
-*   Simulator code: [`src/data-pipeline/simulator/simulator/live`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e585f5c0e2712f6f094bcfc120870d37a6b9359f/src/data-pipeline/simulator/simulator/live). Streaming code: [`src/data-pipeline/streaming`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e585f5c0e2712f6f094bcfc120870d37a6b9359f/src/data-pipeline/streaming); deployment: [`infra/charts/fraud-features`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e585f5c0e2712f6f094bcfc120870d37a6b9359f/infra/charts/fraud-features).
+*   Simulator code: [`src/data-pipeline/simulator/simulator/live`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fef06b72e607afe0a441f5905f0eb652b844e5a8/src/data-pipeline/simulator/simulator/live). Streaming code: [`src/data-pipeline/streaming`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fef06b72e607afe0a441f5905f0eb652b844e5a8/src/data-pipeline/streaming); deployment: [`infra/charts/fraud-features`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fef06b72e607afe0a441f5905f0eb652b844e5a8/infra/charts/fraud-features).
 *   Status: the live simulator is disabled in both environments; the Flink job runs in dev and is disabled in prod. Dev simulator values point at the v18 historical manifest and its SHA-256. The Flink job implements feature contract v2 under epoch `live-v18`.
+
+```mermaid
+flowchart LR
+    sim["Live simulator"] -->|"gateway API"| edge["Edge"] --> pay["Payments"]
+    pay -->|"outbox"| cdc["Debezium CDC"] -.-> ev[("payments.events.v1")]
+    sim -.->|"labels"| lb[("fraud.labels.v1")]
+    sim -.->|"redelivered copies"| ev
+    ev -.-> fl["Flink window features"]
+    fl -.-> j[("fraud.feature-updates.v2.{epoch}")]
+    fl -.->|"side output"| r[("fraud.feature-rejects.v1.{epoch}")]
+    ev -.->|"Kafka mode"| br[("Bronze")]
+    lb -.-> br
+```
 
 ## Data problems and how they are solved
 
@@ -39,7 +52,7 @@ The job reads only `attempt_started` events, keyed on the client `attempted_at`;
 
 ### Window code
 
-Each customer or payment-method `Entity` in [`model.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e585f5c0e2712f6f094bcfc120870d37a6b9359f/src/data-pipeline/streaming/fraud_streaming/model.py) keeps its attempts in keyed Flink state and advances to the current anchor `now`. Expiry first, then admission:
+Each customer or payment-method `Entity` in [`model.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fef06b72e607afe0a441f5905f0eb652b844e5a8/src/data-pipeline/streaming/fraud_streaming/model.py) keeps its attempts in keyed Flink state and advances to the current anchor `now`. Expiry first, then admission:
 
 ```python
 for window in WINDOWS:
@@ -80,7 +93,7 @@ while self.pending and self.pending[0][0] <= now:
 
 ### Replay benchmark
 
-[`fraud_streaming/benchmark.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e585f5c0e2712f6f094bcfc120870d37a6b9359f/src/data-pipeline/streaming/fraud_streaming/benchmark.py) replays a seeded workload with known shares through the job's own window, deduplication and horizon logic:
+[`fraud_streaming/benchmark.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fef06b72e607afe0a441f5905f0eb652b844e5a8/src/data-pipeline/streaming/fraud_streaming/benchmark.py) replays a seeded workload with known shares through the job's own window, deduplication and horizon logic:
 
 *   late attempts (5–15 minutes);
 *   too-late attempts (beyond 24 hours);
