@@ -2,7 +2,7 @@
 
 Self-hosted chat, embedding and decision models for the agents, the RAG pipeline and the gateway's request screen, and how fast the chat model serves agent traffic. Every caller reaches them through the [agent gateway](gateway); nothing calls a model server directly.
 
-*   Chart: [`infra/charts/llm-platform`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c9347d556d887cfe62a95b744057c292f6a7567/infra/charts/llm-platform) (`models.yaml`, values `models`). Application `llm-platform` in namespace `llm`, on dev and prod. On prod the three servers share one L4 (`g6.xlarge`) of the platform's GPU pool; its other node is left for training.
+*   Chart: [`infra/charts/llm-platform`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c3e4d5ccd343630e84031c2bafff4456fe10c104/infra/charts/llm-platform) (`models.yaml`, values `models`). Application `llm-platform` in namespace `llm`, on dev and prod. On prod the three servers share one L4 (`g6.xlarge`) of the platform's GPU pool; its other node is left for training.
 *   Platform prerequisites (KServe 0.21 `LLMInferenceService` presets, the GPU DRA driver, the `llm-gpu` node group for the local model cache, agentgateway) come from the platform repository.
 
 ## Models
@@ -38,7 +38,7 @@ On 2026-11-01, after the move to the local model cache: all three `LLMInferenceS
 
 How fast the chat model serves agent-shaped traffic, which server settings were tried, which one was kept, and what the gateway adds. Run on 2026-10-31, 18:11 to 23:10 UTC, against `qwen35-4b` on the dev RTX 5060 Ti (16 GiB, Blackwell), sharing the GPU with the other model servers.
 
-*   Manifests: [`infra/charts/llm-platform/benchmark/`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c9347d556d887cfe62a95b744057c292f6a7567/infra/charts/llm-platform/benchmark): [`job.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c9347d556d887cfe62a95b744057c292f6a7567/infra/charts/llm-platform/benchmark/job.yaml) (the load generator) and [`server.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c9347d556d887cfe62a95b744057c292f6a7567/infra/charts/llm-platform/benchmark/server.yaml) (a standalone server for one variant), applied with `kubectl`. Argo CD never renders them.
+*   Manifests: [`infra/charts/llm-platform/benchmark/`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c3e4d5ccd343630e84031c2bafff4456fe10c104/infra/charts/llm-platform/benchmark): [`job.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c3e4d5ccd343630e84031c2bafff4456fe10c104/infra/charts/llm-platform/benchmark/job.yaml) (the load generator) and [`server.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c3e4d5ccd343630e84031c2bafff4456fe10c104/infra/charts/llm-platform/benchmark/server.yaml) (a standalone server for one variant), applied with `kubectl`. Argo CD never renders them.
 *   Tool: `vllm bench serve` from the serving image `vllm/vllm-openai:v0.32.0`, so no benchmark image is built.
 
 ### Workload

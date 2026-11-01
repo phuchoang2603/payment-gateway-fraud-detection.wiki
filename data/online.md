@@ -2,7 +2,7 @@
 
 The online path is live gateway traffic. The live simulator drives the gateway's public APIs at current time, Payments writes authoritative events that reach Kafka through outbox CDC, and a PyFlink job turns them into v2 window features on the feature journal topic `fraud.feature-updates.v2.<epoch>`, with per-record rejects on `fraud.feature-rejects.v1.<epoch>`. The journal feeds the `feature-writer` Deployment: each batch is pushed to Redis through Feast, then buffered rows are appended to `gold.feat_stream_*` with their Kafka offsets in the same Iceberg commit. Go Fraud reads `payment_risk_v1` in shadow mode. Bronze also ingests the same topics in Kafka mode; see [offline data](offline).
 
-*   Simulator code: [`src/data-pipeline/simulator/simulator/live`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c9347d556d887cfe62a95b744057c292f6a7567/src/data-pipeline/simulator/simulator/live). Streaming code: [`src/data-pipeline/streaming`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c9347d556d887cfe62a95b744057c292f6a7567/src/data-pipeline/streaming); deployment: [`infra/charts/data-pipelines`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c9347d556d887cfe62a95b744057c292f6a7567/infra/charts/data-pipelines).
+*   Simulator code: [`src/data-pipeline/simulator/simulator/live`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c3e4d5ccd343630e84031c2bafff4456fe10c104/src/data-pipeline/simulator/simulator/live). Streaming code: [`src/data-pipeline/streaming`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c3e4d5ccd343630e84031c2bafff4456fe10c104/src/data-pipeline/streaming); deployment: [`infra/charts/data-pipelines`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c3e4d5ccd343630e84031c2bafff4456fe10c104/infra/charts/data-pipelines).
 *   Status: the live simulator is disabled in dev and enabled for a seven-day v19 run in prod at one payment every 30 seconds; `data-pipelines.features.enabled` runs Flink `live-v19`, the feature writer, Redis and the Feast server in prod, and the `live-v18` equivalents in dev. Dev simulator values point at the v18 historical manifest and its SHA-256. The Flink job implements feature contract v2 under `live-v18` in dev and `live-v19` in prod.
 
 ```mermaid
@@ -52,7 +52,7 @@ The job reads only `attempt_started` events, keyed on the client `attempted_at`;
 
 ### Window code
 
-Each customer or payment-method `Entity` in [`model.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c9347d556d887cfe62a95b744057c292f6a7567/src/data-pipeline/streaming/fraud_streaming/model.py) keeps its attempts in keyed Flink state and advances to the current anchor `now`. Expiry first, then admission:
+Each customer or payment-method `Entity` in [`model.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c3e4d5ccd343630e84031c2bafff4456fe10c104/src/data-pipeline/streaming/fraud_streaming/model.py) keeps its attempts in keyed Flink state and advances to the current anchor `now`. Expiry first, then admission:
 
 ```python
 for window in WINDOWS:
@@ -93,7 +93,7 @@ while self.pending and self.pending[0][0] <= now:
 
 ### Replay benchmark
 
-[`fraud_streaming/benchmark.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c9347d556d887cfe62a95b744057c292f6a7567/src/data-pipeline/streaming/fraud_streaming/benchmark.py) replays a seeded workload with known shares through the job's own window, deduplication and horizon logic:
+[`fraud_streaming/benchmark.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c3e4d5ccd343630e84031c2bafff4456fe10c104/src/data-pipeline/streaming/fraud_streaming/benchmark.py) replays a seeded workload with known shares through the job's own window, deduplication and horizon logic:
 
 *   late attempts (5–15 minutes);
 *   too-late attempts (beyond 24 hours);
