@@ -5,7 +5,6 @@
 *   [Architecture](architecture)
 *   [Flows](flows)
 *   [Conventions](conventions)
-*   [Docker images](docker)
 
 **Data**
 
@@ -34,6 +33,7 @@
 
 *   [CI](ci)
 *   [CD](cd)
+*   [Docker images](docker)
 *   [Infrastructure](infra)
 *   [Security](security)
 *   [Observability](deployment-observability)
