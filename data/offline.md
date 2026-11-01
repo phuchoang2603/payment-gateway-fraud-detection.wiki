@@ -2,9 +2,9 @@
 
 The offline path turns a reproducible synthetic history into curated tables and analytics. The historical generator writes immutable per-day Parquet datasets to object storage, standing in for an export from another department. DP1 ingests them into Bronze. One pipeline, `dp-pipeline`, then builds Silver, the Gold feature tables and the ClickHouse marts for a range of UTC days, auditing and publishing each layer before the next reads it. Each data problem the generator introduces is solved by a pipeline stage.
 
-*   Generator code: [`src/data-pipeline/simulator/simulator`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4bc188ff4f8171fca78430773aca6a57397bb6fd/src/data-pipeline/simulator/simulator) (`world.py`, `lifecycle.py`, `historical.py`, `store.py`).
-*   Pipeline code: [`src/data-pipeline/batch/batch`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4bc188ff4f8171fca78430773aca6a57397bb6fd/src/data-pipeline/batch/batch) (Spark and ClickHouse jobs) and [`src/data-pipeline/openmetadata/openmetadata`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4bc188ff4f8171fca78430773aca6a57397bb6fd/src/data-pipeline/openmetadata/openmetadata) (checks, publish, lineage).
-*   Design: the [`payment-data-pipeline`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4bc188ff4f8171fca78430773aca6a57397bb6fd/openspec/changes/payment-data-pipeline/design.md) change. Workflows, contracts and the catalog are on [orchestration and governance](orchestration-governance); table layout and the warehouse are on [storage](storage).
+*   Generator code: [`src/data-pipeline/simulator/simulator`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0d6b09ea9a324c1df4a0c8b62ff9b3a59ac983fe/src/data-pipeline/simulator/simulator) (`world.py`, `lifecycle.py`, `historical.py`, `store.py`).
+*   Pipeline code: [`src/data-pipeline/batch/batch`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0d6b09ea9a324c1df4a0c8b62ff9b3a59ac983fe/src/data-pipeline/batch/batch) (Spark and ClickHouse jobs) and [`src/data-pipeline/openmetadata/openmetadata`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0d6b09ea9a324c1df4a0c8b62ff9b3a59ac983fe/src/data-pipeline/openmetadata/openmetadata) (checks, publish, lineage).
+*   Design: the [`payment-data-pipeline`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0d6b09ea9a324c1df4a0c8b62ff9b3a59ac983fe/openspec/changes/payment-data-pipeline/design.md) change. Workflows, contracts and the catalog are on [orchestration and governance](orchestration-governance); table layout and the warehouse are on [storage](storage).
 
 ## Data problems and how they are solved
 
@@ -31,7 +31,7 @@ Both were checked by reading the manifest and Parquet files back from storage: n
 
 ### Generation and reruns
 
-[`historical-dev.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4bc188ff4f8171fca78430773aca6a57397bb6fd/src/data-pipeline/simulator/configs/historical-dev.yaml) and [`historical-full.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4bc188ff4f8171fca78430773aca6a57397bb6fd/src/data-pipeline/simulator/configs/historical-full.yaml) define dates, entity counts, skew, duplicates, schema changes and the output root. The chart supplies `SIMULATOR_CONFIG`, `GENERATOR_MODE`, `SHARD_INDEX`, `SHARD_COUNT`, `GENERATOR_WORKERS` and `GENERATOR_CONTRACTS`; credentials come from Secrets.
+[`historical-dev.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0d6b09ea9a324c1df4a0c8b62ff9b3a59ac983fe/src/data-pipeline/simulator/configs/historical-dev.yaml) and [`historical-full.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0d6b09ea9a324c1df4a0c8b62ff9b3a59ac983fe/src/data-pipeline/simulator/configs/historical-full.yaml) define dates, entity counts, skew, duplicates, schema changes and the output root. The chart supplies `SIMULATOR_CONFIG`, `GENERATOR_MODE`, `SHARD_INDEX`, `SHARD_COUNT`, `GENERATOR_WORKERS` and `GENERATOR_CONTRACTS`; credentials come from Secrets.
 
 Submit `argo submit -n data --from workflowtemplate/generate-historical`. Shards write per-day Parquet parts, split into `.v2` and `.v3` event files, followed by `_day.json` completion markers. `config.json` pins the configuration and generator digest; `manifest.json` publishes the final inventory and totals. Reruns skip complete days, regenerate incomplete days and refuse changed inputs or an already published version.
 
@@ -47,17 +47,21 @@ flowchart LR
     kafka["Kafka topics"] -->|"dp1-bronze: offsets read from the rows"| bronze
     bronze[("Bronze<br/>days(occurred_at)")] -->|"silver: Bronze days D-1..D+1"| silver
     silver[("Silver<br/>payment_day")] -->|"gold: one longest window before D"| gold[("Gold features,<br/>labels, dim_customer")]
-    silver -->|"marts: one day at a time"| marts[("ClickHouse marts<br/>180 days")]
+    silver -->|"marts: one day at a time"| marts[("ClickHouse marts<br/>90 days")]
     gold --> feast["Feast / training"]
     marts --> grafana["Grafana"]
 ```
 
 ```mermaid
 flowchart LR
-    s[silver] --> cs[check-silver] --> ps[publish-silver] --> g[gold] --> m[marts] --> cg[check-gold] --> pg[publish-gold] --> pm[publish-marts] --> p[profile]
+    plS[plan-silver] --> s[silver] --> cs[check-silver] --> ps[publish-silver] --> plG[plan-gold]
+    plG --> g[gold] --> cg[check-gold] --> pg[publish-gold]
+    plG --> plM[plan-marts] --> m[marts] --> cm[check-marts] --> pm[publish-marts] --> p[profile]
 ```
 
-Silver is audited and published before Gold reads it. Gold and the marts are audited together and published only if every Gold and mart rule passes; a Gold failure leaves the range's new Silver published with its previous Gold, and re-running the range rebuilds Gold.
+Silver is audited and published before anything downstream reads it. Gold and the marts both read published Silver and nothing of each other, so they run side by side: the Gold Spark job overlaps the ClickHouse mart build, and the mart build and the two checks take turns on ClickHouse through one mutex. Each branch publishes when its own checks pass.
+
+Each plan step skips its stage when the head of `main` (or the live `build_info`, for the marts) already holds this range's output from the same input snapshots by the same batch image. Re-running a range after a later stage failed therefore resumes at that stage instead of rebuilding Silver and Gold.
 
 ### DP1: raw → Bronze
 
@@ -73,7 +77,7 @@ Prod v19 Bronze holds 983,727,083 events (2,904 files, 113.7 GB) and 192,204,996
 
 ### Silver
 
-Silver is payment-scoped. Every event of a payment occurs within its 60-minute expiry, so a payment belongs to the UTC day of its first event, its `payment_day`. A run over `[start, end]` reads Bronze `occurred_at` days `start − 1` to `end + 1`, keeps the payments whose `payment_day` is in the range, and overwrites only those days. Labels are overwritten by availability day and link to the attempts of the 45 days before. Code: [`batch/silver/curate.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4bc188ff4f8171fca78430773aca6a57397bb6fd/src/data-pipeline/batch/batch/silver/curate.py).
+Silver is payment-scoped. Every event of a payment occurs within its 60-minute expiry, so a payment belongs to the UTC day of its first event, its `payment_day`. A run over `[start, end]` reads Bronze `occurred_at` days `start − 1` to `end + 1`, keeps the payments whose `payment_day` is in the range, and overwrites only those days. Labels are overwritten by availability day and link to the attempts of the 45 days before. Code: [`batch/silver/curate.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0d6b09ea9a324c1df4a0c8b62ff9b3a59ac983fe/src/data-pipeline/batch/batch/silver/curate.py).
 
 *   **`silver.payment_events`:** one row per `event_id`, partitioned by `payment_day` and written in `occurred_at` order. Republished copies (same content, later `recorded_at`) collapse to the earliest. Copies that differ in any other business field are conflicts: the whole payment goes to `silver.rejected_events`.
 *   **`silver.rejected_events`:** all rows of a conflicting payment, excluded from the accepted tables, partitioned by `partition_day` (the payment's day, or a rejected label's availability day).
@@ -84,7 +88,7 @@ Deduplication is one shuffle on `event_id` within the run's payments, so its cos
 
 ### Gold: offline features
 
-The `gold` stage is the Spark batch layer of a Lambda design; Flink is the speed layer and owns the 5-minute, 1-hour and 24-hour windows for both history and live. Gold reads the Silver snapshots the run just published and writes four Iceberg tables. Code: [`batch/gold/features.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4bc188ff4f8171fca78430773aca6a57397bb6fd/src/data-pipeline/batch/batch/gold/features.py), [`batch/gold/windows.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4bc188ff4f8171fca78430773aca6a57397bb6fd/src/data-pipeline/batch/batch/gold/windows.py); definition: [`fraud-history-batch-v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4bc188ff4f8171fca78430773aca6a57397bb6fd/contracts/features/fraud-history-batch-v1.yaml).
+The `gold` stage is the Spark batch layer of a Lambda design; Flink is the speed layer and owns the 5-minute, 1-hour and 24-hour windows for both history and live. Gold reads the Silver snapshots the run just published and writes four Iceberg tables. Code: [`batch/gold/features.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0d6b09ea9a324c1df4a0c8b62ff9b3a59ac983fe/src/data-pipeline/batch/batch/gold/features.py), [`batch/gold/windows.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0d6b09ea9a324c1df4a0c8b62ff9b3a59ac983fe/src/data-pipeline/batch/batch/gold/windows.py); definition: [`fraud-history-batch-v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0d6b09ea9a324c1df4a0c8b62ff9b3a59ac983fe/contracts/features/fraud-history-batch-v1.yaml).
 
 *   **Features at daily anchors.** `feat_customer_daily` and `feat_payment_method_daily` hold 7- and 30-day counts, amounts, decided and declined counts, decline rates and distinct counts at each UTC midnight `s`, over attempts with `s − window <= coalesce(attempted_at, started_at) < s` and `started_at < s` (outcome counts also need `outcome_at < s`). A row is written only where a value changes, so the value at time `t` is the entity's latest row with `event_timestamp <= t`; an entity with no such row is unknown. A window's columns are null until Silver covers the whole window. `created` is the pinned `silver.attempts` commit time.
 *   **Exact from one window of history.** `window_states` computes values from attempt intervals at `DailyAnchors`, starting from a baseline at the range's first midnight. A run therefore needs only one longest window of history before its range, and daily runs build exactly what one backfill builds (checked in CI).
@@ -94,7 +98,7 @@ The `gold` stage is the Spark batch layer of a Lambda design; Flink is the speed
 
 ### Marts
 
-ClickHouse builds `marts.fact_payment_attempt` and `marts.fact_merchant_day` from the published Silver over a rolling 180-day window. A run rebuilds its days, the start days of attempts that gained a label in its range, and the days whose 21-day chargeback window completes in it, one day at a time into staging tables. The checks audit staging, and publish replaces those days' partitions. See [storage](storage#warehouse-indexing).
+ClickHouse builds `marts.fact_payment_attempt` and `marts.fact_merchant_day` from the published Silver over a rolling 90-day window. A run rebuilds its days and the 45-day label lookback before them, which covers the attempts its labels can belong to and the days whose 21-day chargeback window completes in it. It stages those days' attempts and their label summary once, joins them in 64 payment-hash buckets into staging tables, the checks audit staging, and publish replaces those days' partitions. See [storage](storage#warehouse-indexing).
 
 ## Prod v19 run
 
