@@ -1,6 +1,6 @@
 # Serving
 
-Go Fraud owns the decision. It validates the attempt, applies the versioned rules policy, and will retrieve features from the Feast feature server once the feature-store change lands. A later model adapter calls KServe directly and applies policy to the score. There is no custom Python coordinator between Go, Feast and KServe. Code: [`src/payment-gateway/fraud`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/f2ce096c6f13ea04f28d12e51e8781e63d75b768/src/payment-gateway/fraud).
+Go Fraud owns the decision. It validates the attempt, applies the versioned rules policy, and will retrieve features from the Feast feature server once the feature-store change lands. A later model adapter calls KServe directly and applies policy to the score. There is no custom Python coordinator between Go, Feast and KServe. Code: [`src/payment-gateway/fraud`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/dfb5c809bb25136310c5df5884d5472ec2aa6329/src/payment-gateway/fraud).
 
 ## Today
 
