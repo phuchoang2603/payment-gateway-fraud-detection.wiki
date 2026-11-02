@@ -4,7 +4,7 @@ Argo Workflows orchestrates the finite data pipelines; OpenMetadata is the catal
 
 ## Workflows
 
-All templates live in the [`data-pipelines` chart](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ce68a19c830ff92239aa1ffc8b6ac264fdd6fe6e/infra/charts/data-pipelines) in the `data` namespace.
+All templates live in the [`data-pipelines` chart](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/425dafe5e9389a3ce26911b64488ef663141090d/infra/charts/data-pipelines) in the `data` namespace.
 
 | Workflow | Stages | Status |
 |---|---|---|
@@ -45,19 +45,19 @@ A platform admission policy rejects deleting or terminating an active workflow i
 
 | Workload | Prod placement and sizing |
 |---|---|
-| Silver and Bronze (`large`) | Spot `aws-cpu-burst`: 11 executors × 3 cores = 33 executor cores; each 9 GiB heap + 3 GiB overhead, 24 GiB ephemeral storage |
+| Silver and Bronze (`large`) | Spot pool (`talos.dev/nodepool: spot`): 11 executors × 3 cores = 33 executor cores; each 9 GiB heap + 3 GiB overhead, 24 GiB ephemeral storage |
 | Gold (`gold`) | Same executors at 7 GiB heap + 5 GiB overhead: Gold runs no Python, but its native memory outgrew 3 GiB in May 2026 |
-| Drivers | On-demand `aws-workers` (three m6a.xlarge since 2026-11-01); 500m request, 4 GiB + 1.5 GiB for `large`, 2 GiB + 1.5 GiB for `gold` |
+| Drivers | On-demand `cpu` pool (three `e2-standard-4` workers); 500m request, 4 GiB + 1.5 GiB for `large`, 2 GiB + 1.5 GiB for `gold` |
 | Every executor | `MALLOC_ARENA_MAX=2`, graceful decommission, failure exclusion, 10 Argo retries |
 | Shuffle | 1,024 partitions, AQE coalescing with 128 MB advisory size; large v19 shuffles require more than 3–4× core count |
 | Kafka mode | One 3-core executor, three shuffle partitions matching the topics |
 | Argo steps / SQL checks | Steps on on-demand workers; SQL executes on shared ClickHouse |
 
-The spot pool is capped at 12 nodes / 48 vCPU / 192 GiB. Allowed sizes are `large` and `xlarge`; an xlarge has about 3,270m pod CPU after reservations, so one 3-core executor fits. A 16 GiB node fits the executor memory; 32 GiB instances can hit the pool memory cap early. Keep generator and Spark jobs sequential. Spark retains graceful decommission and its bounded 10-retry policy.
+The spot pool is capped at 12 nodes / 48 vCPU / 192 GiB. Its only machine type is `e2-standard-4`, which has about 3,270m pod CPU after reservations, so one 3-core executor fits, and 16 GiB fits the executor memory. Keep generator and Spark jobs sequential. Spark retains graceful decommission and its bounded 10-retry policy.
 
 ## Data products and contracts
 
-Each data product lives in one folder under [`contracts/data-products/`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ce68a19c830ff92239aa1ffc8b6ac264fdd6fe6e/contracts/data-products): an [ODPS](https://github.com/bitol-io/open-data-product-standard) descriptor `product.odps.yaml` and one [ODCS](https://github.com/bitol-io/open-data-contract-standard) contract per output port. Contracts are the authoritative schema, field meanings and quality rules; product, contract and dataset versions are independent.
+Each data product lives in one folder under [`contracts/data-products/`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/425dafe5e9389a3ce26911b64488ef663141090d/contracts/data-products): an [ODPS](https://github.com/bitol-io/open-data-product-standard) descriptor `product.odps.yaml` and one [ODCS](https://github.com/bitol-io/open-data-contract-standard) contract per output port. Contracts are the authoritative schema, field meanings and quality rules; product, contract and dataset versions are independent.
 
 | Product | Ports | Reference |
 |---|---|---|
@@ -67,7 +67,7 @@ Each data product lives in one folder under [`contracts/data-products/`](https:/
 | `gold-features` | `dim-customer`, `feat-customer-daily`, `feat-payment-method-daily`, `label-attempt` | [customer dimension](dim-customer), [customer features](feat-customer-daily), [payment-method features](feat-payment-method-daily), [attempt labels](label-attempt) |
 | `payment-marts` | `fact-payment-attempt`, `fact-merchant-day`, `build-info` | [attempt fact](fact-payment-attempt), [merchant day](fact-merchant-day), [build info](build-info) |
 
-Each contract has a generated reference under [`products/<product>/`](products). CI lints every descriptor and contract with the pinned native tools and diffs each reference against a fresh export (`bash scripts/ci-checks.sh contracts`). Regenerate a reference with the export command in [`scripts/ci-checks.sh`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ce68a19c830ff92239aa1ffc8b6ac264fdd6fe6e/scripts/ci-checks.sh) after changing a contract.
+Each contract has a generated reference under [`products/<product>/`](products). CI lints every descriptor and contract with the pinned native tools and diffs each reference against a fresh export (`bash scripts/ci-checks.sh contracts`). Regenerate a reference with the export command in [`scripts/ci-checks.sh`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/425dafe5e9389a3ce26911b64488ef663141090d/scripts/ci-checks.sh) after changing a contract.
 
 Historical source contracts describe schema and meaning only. Bronze, Silver, gold and marts contracts carry executable ClickHouse SQL quality rules, each returning a violation count that must be zero, which the checks stage runs as native OpenMetadata test cases. Each rule's table comes from its contract's server database: lakehouse rules run against the audited Iceberg snapshot, and marts rules against the build's `__staging` tables while their results attach to the live tables.
 
@@ -89,7 +89,7 @@ Pipelines publish lineage (historical source and Kafka topics → Bronze → Sil
 
 ### Grafana dashboards
 
-Three dashboards (payments overview, merchant drill-down, fraud outcomes) live in [`infra/charts/data-pipelines/dashboards`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ce68a19c830ff92239aa1ffc8b6ac264fdd6fe6e/infra/charts/data-pipelines/dashboards) and ship as ConfigMaps labelled `grafana_dashboard: "1"` for the platform Grafana sidecar. They query only `marts.*` through the datasource UID `clickhouse-marts` as the read-only `grafana` user. They are not catalogued in OpenMetadata. The platform provides:
+Three dashboards (payments overview, merchant drill-down, fraud outcomes) live in [`infra/charts/data-pipelines/dashboards`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/425dafe5e9389a3ce26911b64488ef663141090d/infra/charts/data-pipelines/dashboards) and ship as ConfigMaps labelled `grafana_dashboard: "1"` for the platform Grafana sidecar. They query only `marts.*` through the datasource UID `clickhouse-marts` as the read-only `grafana` user. They are not catalogued in OpenMetadata. The platform provides:
 
 1.  the `grafana-clickhouse-datasource@4.23.3` plugin in the VictoriaMetrics stack's Grafana;
 2.  a datasource named `ClickHouse marts` with UID `clickhouse-marts`: host `clickhouse.data.svc.cluster.local`, port 9000, native protocol, no TLS, user `grafana`, default database `marts`;
@@ -108,7 +108,7 @@ On prod the `grafana` user's profile allows `max_execution_time` up to 65 second
 
 ### RAG knowledge workflow and AI assets
 
-The RAG pipeline's `rag-knowledge` workflow also runs in `data`, from the [`rag-pipeline` chart](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ce68a19c830ff92239aa1ffc8b6ac264fdd6fe6e/infra/charts/rag-pipeline). It is governed the same way: the knowledge-base contract's checks run through the shared checks image, and its exit handler publishes the run status and the lineage from the corpus container to `knowledge.chunks`. See [RAG](rag#governance).
+The RAG pipeline's `rag-knowledge` workflow also runs in `data`, from the [`rag-pipeline` chart](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/425dafe5e9389a3ce26911b64488ef663141090d/infra/charts/rag-pipeline). It is governed the same way: the knowledge-base contract's checks run through the shared checks image, and its exit handler publishes the run status and the lineage from the corpus container to `knowledge.chunks`. See [RAG](rag#governance).
 
 ## Schema registry
 
