@@ -2,7 +2,7 @@
 
 The online path is live gateway traffic. The live simulator drives the gateway's public APIs at current time, Payments writes authoritative events that reach Kafka through outbox CDC, and a PyFlink job turns them into v2 window features on the feature journal topic `fraud.feature-updates.v2.<epoch>`, with per-record rejects on `fraud.feature-rejects.v1.<epoch>`. The journal feeds the `feature-writer` Deployment: each batch is pushed to Redis through Feast, then buffered rows are appended to `gold.feat_stream_*` with their Kafka offsets in the same Iceberg commit. Go Fraud reads `payment_risk_v1` in shadow mode. Bronze also ingests the same topics in Kafka mode; see [offline data](offline).
 
-*   Simulator code: [`src/data-pipeline/simulator/simulator/live`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/94d12eabc8c075a01b8be6a16de8bc47c853e615/src/data-pipeline/simulator/simulator/live). Streaming code: [`src/data-pipeline/streaming`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/94d12eabc8c075a01b8be6a16de8bc47c853e615/src/data-pipeline/streaming); deployment: [`infra/charts/data-pipelines`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/94d12eabc8c075a01b8be6a16de8bc47c853e615/infra/charts/data-pipelines).
+*   Simulator code: [`src/data-pipeline/simulator/simulator/live`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/24216c7c38a07e41c7e61b817a3992a4b22cea02/src/data-pipeline/simulator/simulator/live). Streaming code: [`src/data-pipeline/streaming`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/24216c7c38a07e41c7e61b817a3992a4b22cea02/src/data-pipeline/streaming); deployment: [`infra/charts/data-pipelines`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/24216c7c38a07e41c7e61b817a3992a4b22cea02/infra/charts/data-pipelines).
 *   Status: the live simulator is disabled in dev and enabled for a seven-day v19 run in prod at one payment every 30 seconds; `data-pipelines.features.enabled` runs Flink `live-v19`, the feature writer, Redis and the Feast server in prod, and the `live-v18` equivalents in dev. Dev simulator values point at the v18 historical manifest and its SHA-256. The Flink job implements feature contract v2 under `live-v18` in dev and `live-v19` in prod.
 
 ```mermaid
@@ -52,7 +52,7 @@ The job reads only `attempt_started` events, keyed on the client `attempted_at`;
 
 ### Window code
 
-Each customer or payment-method `Entity` in [`model.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/94d12eabc8c075a01b8be6a16de8bc47c853e615/src/data-pipeline/streaming/fraud_streaming/model.py) keeps its attempts in keyed Flink state and advances to the current anchor `now`. Expiry first, then admission:
+Each customer or payment-method `Entity` in [`model.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/24216c7c38a07e41c7e61b817a3992a4b22cea02/src/data-pipeline/streaming/fraud_streaming/model.py) keeps its attempts in keyed Flink state and advances to the current anchor `now`. Expiry first, then admission:
 
 ```python
 for window in WINDOWS:
@@ -93,7 +93,7 @@ while self.pending and self.pending[0][0] <= now:
 
 ### Replay benchmark
 
-[`fraud_streaming/benchmark.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/94d12eabc8c075a01b8be6a16de8bc47c853e615/src/data-pipeline/streaming/fraud_streaming/benchmark.py) replays a seeded workload with known shares through the job's own window, deduplication and horizon logic:
+[`fraud_streaming/benchmark.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/24216c7c38a07e41c7e61b817a3992a4b22cea02/src/data-pipeline/streaming/fraud_streaming/benchmark.py) replays a seeded workload with known shares through the job's own window, deduplication and horizon logic:
 
 *   late attempts (5–15 minutes);
 *   too-late attempts (beyond 24 hours);
@@ -159,7 +159,7 @@ The checkpoint barrier travels with the data, so under backpressure it waits beh
 | Bound the producer | The seed's `queue.buffering.max.kbytes` and one day per sort | The seed blocks on the broker instead of growing, which keeps it inside its memory limit |
 | Scale across units, not within one | `historyParallelism` units run at once, each with its own topics, state and transactions | Whole-replay time follows the slowest unit instead of the sum; the burst pool's CPU limit caps how many fit |
 
-The steady rate did not change: both runs stay at about 350–400 events/s with the aggregate operators 70–90% busy. The window logic is not the cost. The window state is already incremental: an `Entity` keeps running counts per window, expiry heaps and only the attempts of the last 24 hours, never a rescan. Run outside Flink with the same pickling and snapshot encoding, one attempt costs 0.16 ms with 50,000 entities, 0.31 ms with 5,000 and 0.67 ms with 500 (about 1.4 s of CPU for 60,000 attempts at 5,000 entities), against about 12 ms per record in the job. The rest is the Python–JVM boundary: each record crosses it for state reads and writes, timers and the emitted rows, and the aggregate stage runs three emits per attempt. Rewriting the window state would therefore save a few percent at most. The levers left are fewer crossings (Python state cache and bundle size, one deduplication stage instead of two), which are untested because the run that tried them was cut short when its unit was recreated, and more units at once.
+The steady rate did not change: both runs stay at about 350–400 events/s with the aggregate operators 70–90% busy. The window logic is not the cost. The window state is already incremental: an `Entity` keeps running counts per window, expiry heaps and only the attempts of the last 24 hours, never a rescan. Run outside Flink with the same pickling and snapshot encoding, one attempt costs 0.16 ms with 50,000 entities, 0.31 ms with 5,000 and 0.67 ms with 500 (about 1.4 s of CPU for 60,000 attempts at 5,000 entities), against about 12 ms per record in the job. The rest is the Python–JVM boundary: each record crosses it for state reads and writes, timers and the emitted rows, and the aggregate stage runs three emits per attempt. Rewriting the window state would therefore save a few percent at most. The levers left are fewer crossings and more units at once. The history template now sets `python.state.cache-size` to 20,000 (default 1,000, far below the number of active entities), and a bundle of up to 20,000 records or 5 s (default 1 s), so a state read hits the Python-side cache instead of the JVM. Units started after this change run with it; the rate they reach is not measured yet. Merging the two deduplication stages would remove one more crossing, but they are keyed on different identities (`event_id` and the attempt) and carry separate conflict and counter semantics, so it is not done.
 
 ## Evidence
 
