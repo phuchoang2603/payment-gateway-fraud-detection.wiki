@@ -1,6 +1,6 @@
 # Docker images
 
-Every deployable unit has its own image built in CI from [`infra/docker`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c3e4d5ccd343630e84031c2bafff4456fe10c104/infra/docker); build paths per image are declared in [`.github/service-images.json`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c3e4d5ccd343630e84031c2bafff4456fe10c104/.github/service-images.json), so an image rebuilds only when its inputs change. All images run as a non-root user.
+Every deployable unit has its own image built in CI from [`infra/docker`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/991b89380a9b78cffb17034957ca6d128c38f9e5/infra/docker); build paths per image are declared in [`.github/service-images.json`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/991b89380a9b78cffb17034957ca6d128c38f9e5/.github/service-images.json), so an image rebuilds only when its inputs change. All images run as a non-root user.
 
 | Image | Dockerfile | Build | Runtime base |
 |---|---|---|---|
