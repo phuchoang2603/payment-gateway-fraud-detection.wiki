@@ -4,7 +4,7 @@ Historical Parquet → Spark Bronze → Silver → Gold features. ClickHouse bui
 
 ## Historical generator
 
-[`historical-full.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/18ec62e655288047f5d19a9c9927b238f4afa7c4/src/data-pipeline/simulator/configs/historical-full.yaml) defines v19: 365 days from 2025-10-29, seed 2603, 3M customers, 20K merchants, 3.9M payment methods and 4.2M devices. [`historical-dev.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/18ec62e655288047f5d19a9c9927b238f4afa7c4/src/data-pipeline/simulator/configs/historical-dev.yaml) supplies the smaller dev dataset. Implementation: [`world.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/18ec62e655288047f5d19a9c9927b238f4afa7c4/src/data-pipeline/simulator/simulator/world.py), [`lifecycle.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/18ec62e655288047f5d19a9c9927b238f4afa7c4/src/data-pipeline/simulator/simulator/lifecycle.py), [`historical.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/18ec62e655288047f5d19a9c9927b238f4afa7c4/src/data-pipeline/simulator/simulator/historical.py).
+[`historical-full.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4d5150435d487c1a0a6ce4a661052a5fe0df44d0/src/data-pipeline/simulator/configs/historical-full.yaml) defines v19: 365 days from 2025-10-29, seed 2603, 3M customers, 20K merchants, 3.9M payment methods and 4.2M devices. [`historical-dev.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4d5150435d487c1a0a6ce4a661052a5fe0df44d0/src/data-pipeline/simulator/configs/historical-dev.yaml) supplies the smaller dev dataset. Implementation: [`world.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4d5150435d487c1a0a6ce4a661052a5fe0df44d0/src/data-pipeline/simulator/simulator/world.py), [`lifecycle.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4d5150435d487c1a0a6ce4a661052a5fe0df44d0/src/data-pipeline/simulator/simulator/lifecycle.py), [`historical.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4d5150435d487c1a0a6ce4a661052a5fe0df44d0/src/data-pipeline/simulator/simulator/historical.py).
 
 ### Data problems
 
@@ -56,13 +56,13 @@ flowchart LR
 
 ### DP1: raw → Bronze
 
-[`bronze/ingest.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/18ec62e655288047f5d19a9c9927b238f4afa7c4/src/data-pipeline/batch/batch/bronze/ingest.py) keeps every delivery and source provenance. Historical ingestion validates manifest paths/sizes, reads all files with `mergeSchema=true`, replaces only that dataset version and verifies per-file row counts. Kafka ingestion resumes at the committed rows' `max(_kafka_offset) + 1`; undecodable/invalid records go to `bronze.rejected_records`. Progress survives compaction because it is stored with the rows.
+[`bronze/ingest.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4d5150435d487c1a0a6ce4a661052a5fe0df44d0/src/data-pipeline/batch/batch/bronze/ingest.py) keeps every delivery and source provenance. Historical ingestion validates manifest paths/sizes, reads all files with `mergeSchema=true`, replaces only that dataset version and verifies per-file row counts. Kafka ingestion resumes at the committed rows' `max(_kafka_offset) + 1`; undecodable/invalid records go to `bronze.rejected_records`. Progress survives compaction because it is stored with the rows.
 
 ![Recorded DP1 workflow: Spark, checks and publish](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/data/images/argo-dp1-bronze.png)
 
 ### Silver
 
-[`silver/curate.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/18ec62e655288047f5d19a9c9927b238f4afa7c4/src/data-pipeline/batch/batch/silver/curate.py) reads Bronze days `start − 1` through `end + 1`, assigns each payment to its first event's UTC day and overwrites only the requested payment days. Labels are partitioned by availability day and link against 45 days of attempts.
+[`silver/curate.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4d5150435d487c1a0a6ce4a661052a5fe0df44d0/src/data-pipeline/batch/batch/silver/curate.py) reads Bronze days `start − 1` through `end + 1`, assigns each payment to its first event's UTC day and overwrites only the requested payment days. Labels are partitioned by availability day and link against 45 days of attempts.
 
 | Output | Grain / rule |
 |---|---|
@@ -71,11 +71,11 @@ flowchart LR
 | `silver.attempts` | One row per attempt, with context, client/server time, decision and outcome |
 | `silver.labels` | Distinct observations classified linked, pending, orphan or violation; orphans/violations fail checks |
 
-For the executable conflict fixture, two identical `evt-1` copies become one; two `evt-2` copies with amounts 100/999 quarantine all three deliveries of their payment. See [`test_silver.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/18ec62e655288047f5d19a9c9927b238f4afa7c4/src/data-pipeline/batch/tests/silver/test_silver.py). [`test_generation.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/18ec62e655288047f5d19a9c9927b238f4afa7c4/src/data-pipeline/simulator/tests/test_generation.py) checks the schema cutover and physical fields. Recorded Bronze version counts were 514,342,841 v2 and 469,384,242 v3 events; new risk-decision fields were absent in all 101,943,941 v2 decisions and present in all 93,028,261 v3 decisions. These are correctness results, not schema/dedup speedups; side-by-side Spark UI captures remain missing.
+For the executable conflict fixture, two identical `evt-1` copies become one; two `evt-2` copies with amounts 100/999 quarantine all three deliveries of their payment. See [`test_silver.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4d5150435d487c1a0a6ce4a661052a5fe0df44d0/src/data-pipeline/batch/tests/silver/test_silver.py). [`test_generation.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4d5150435d487c1a0a6ce4a661052a5fe0df44d0/src/data-pipeline/simulator/tests/test_generation.py) checks the schema cutover and physical fields. Recorded Bronze version counts were 514,342,841 v2 and 469,384,242 v3 events; new risk-decision fields were absent in all 101,943,941 v2 decisions and present in all 93,028,261 v3 decisions. These are correctness results, not schema/dedup speedups; side-by-side Spark UI captures remain missing.
 
 ### Gold: offline features
 
-[`gold/features.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/18ec62e655288047f5d19a9c9927b238f4afa7c4/src/data-pipeline/batch/batch/gold/features.py) and [`gold/windows.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/18ec62e655288047f5d19a9c9927b238f4afa7c4/src/data-pipeline/batch/batch/gold/windows.py) implement [`fraud-history-batch-v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/18ec62e655288047f5d19a9c9927b238f4afa7c4/contracts/features/fraud-history-batch-v1.yaml):
+[`gold/features.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4d5150435d487c1a0a6ce4a661052a5fe0df44d0/src/data-pipeline/batch/batch/gold/features.py) and [`gold/windows.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4d5150435d487c1a0a6ce4a661052a5fe0df44d0/src/data-pipeline/batch/batch/gold/windows.py) implement [`fraud-history-batch-v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4d5150435d487c1a0a6ce4a661052a5fe0df44d0/contracts/features/fraud-history-batch-v1.yaml):
 
 *   Customer/payment-method counts, amounts, declines and exact distinct counts over 7/30 days at UTC-midnight anchors. A run needs one longest window of history; unchanged values produce no extra row. Incomplete windows remain null.
 *   `dim_customer` is SCD2 over the observed profile and devices used at least twice in 90 days. An ordered XOR sweep replaces the former interval join; retries reset the audit branch to `main` before rewriting.
@@ -85,11 +85,11 @@ The 5-minute/1-hour/24-hour feature tables are written by Flink and the feature 
 
 ### Marts
 
-[`gold/marts.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/18ec62e655288047f5d19a9c9927b238f4afa7c4/src/data-pipeline/batch/batch/gold/marts.py) builds a rolling 90-day analytics window from published Silver. The [storage page](storage#warehouse) explains staging, bucketed joins, indexes and publication.
+[`gold/marts.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4d5150435d487c1a0a6ce4a661052a5fe0df44d0/src/data-pipeline/batch/batch/gold/marts.py) builds a rolling 90-day analytics window from published Silver. The [storage page](storage#warehouse) explains staging, bucketed joins, indexes and publication.
 
 ### Controlled skew comparison
 
-[`silver/benchmark.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/18ec62e655288047f5d19a9c9927b238f4afa7c4/src/data-pipeline/batch/batch/silver/benchmark.py) compares one cached, pinned range with skew handling off, AQE skew handling on and 16-bucket salting. Broadcast is disabled; row counts/checksums must match, and the AQE plan must show a real skew split. Run `dp2-benchmark start=2026-09-01 end=2026-09-30` after Silver publishes that range.
+[`silver/benchmark.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4d5150435d487c1a0a6ce4a661052a5fe0df44d0/src/data-pipeline/batch/batch/silver/benchmark.py) compares one cached, pinned range with skew handling off, AQE skew handling on and 16-bucket salting. Broadcast is disabled; row counts/checksums must match, and the AQE plan must show a real skew split. Run `dp2-benchmark start=2026-09-01 end=2026-09-30` after Silver publishes that range.
 
 Production timings for these three variants remain unrecorded. Capture wall/task times, hot-key share and final adaptive plans together. The DP1 write-distribution images on [storage](storage#lakehouse) measure a different operation; salting remains experimental.
 
