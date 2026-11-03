@@ -12,7 +12,6 @@
 *   [Online data](online)
 *   [Storage](storage)
 *   [Orchestration and governance](orchestration-governance)
-*   [Review evidence](review-evidence)
 
 **ML**
 
