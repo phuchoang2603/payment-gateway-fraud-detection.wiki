@@ -2,7 +2,7 @@
 
 What the gateway checks in the content of a model call before and after the chat model sees it: a request screen by a Jev decision model, and PII guardrails. Keys, limits and the mesh are in [agent gateway](gateway#security-and-policy).
 
-*   Chart: [`infra/charts/llm-platform`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/64e6d4faea54ecb1d89c0113dd808994dba46155/infra/charts/llm-platform): [`gateway.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/64e6d4faea54ecb1d89c0113dd808994dba46155/infra/charts/llm-platform/templates/gateway.yaml) (the LLM route's prompt guard, the `decision` route and its `screen` policy), values `gateway.screening` and `gateway.piiPatterns`.
+*   Chart: [`infra/charts/llm-platform`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4b1fc186f180fbfd3c1eab9f5e8037dcfe45de1d/infra/charts/llm-platform): [`gateway.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4b1fc186f180fbfd3c1eab9f5e8037dcfe45de1d/infra/charts/llm-platform/templates/gateway.yaml) (the LLM route's prompt guard, the `decision` route and its `screen` policy), values `gateway.screening` and `gateway.piiPatterns`.
 
 Agents are read-only and hold no tool that changes anything, so the screen is an early refusal, not the only control.
 

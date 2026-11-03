@@ -1,10 +1,10 @@
 # Service conventions
 
-Each service is an independently buildable and deployable unit that owns its runtime, contracts and dependencies. Runtime behavior (liveness/readiness, bounded lifecycle, safe errors, operational identity, edge translation) is specified in [`openspec/specs/service-conventions`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/64e6d4faea54ecb1d89c0113dd808994dba46155/openspec/specs/service-conventions/spec.md); this page records layout, dependency direction and ownership. The [refurbished marketplace](https://github.com/phuchoang2603/refurbished-marketplace/blob/main/docs/architecture.md) is the reference for composition roots, Go modules, versioned contracts and small shared runtime helpers.
+Each service is an independently buildable and deployable unit that owns its runtime, contracts and dependencies. Runtime behavior (liveness/readiness, bounded lifecycle, safe errors, operational identity, edge translation) is specified in [`openspec/specs/service-conventions`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4b1fc186f180fbfd3c1eab9f5e8037dcfe45de1d/openspec/specs/service-conventions/spec.md); this page records layout, dependency direction and ownership. The [refurbished marketplace](https://github.com/phuchoang2603/refurbished-marketplace/blob/main/docs/architecture.md) is the reference for composition roots, Go modules, versioned contracts and small shared runtime helpers.
 
 ## Layout
 
-The layout below includes the independent Go fraud service. Common telemetry was delivered by the [Go service observability change](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/64e6d4faea54ecb1d89c0113dd808994dba46155/openspec/changes/archive/2026-10-24-go-service-observability/proposal.md); Feast and KServe integration follow separately.
+The layout below includes the independent Go fraud service. Common telemetry was delivered by the [Go service observability change](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4b1fc186f180fbfd3c1eab9f5e8037dcfe45de1d/openspec/changes/archive/2026-10-24-go-service-observability/proposal.md); Feast and KServe integration follow separately.
 
 ```text
 contracts/
@@ -50,6 +50,6 @@ The versioned protobufs in `contracts/` are the shared wire contracts. Extract t
 
 ## Images and reference material
 
-The edge image is built from its own module with `GOWORK=off` using the reusable [`infra/docker/go-service.Dockerfile`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/64e6d4faea54ecb1d89c0113dd808994dba46155/infra/docker/go-service.Dockerfile); fraud uses the same image pattern from `src/payment-gateway/fraud`. All six Go services use the `infra/charts/payment-gateway` services map, with independent Deployments and Services. Seven explicit image jobs share one workflow (see [CONTRIBUTING](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/64e6d4faea54ecb1d89c0113dd808994dba46155/CONTRIBUTING.md)).
+The edge image is built from its own module with `GOWORK=off` using the reusable [`infra/docker/go-service.Dockerfile`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4b1fc186f180fbfd3c1eab9f5e8037dcfe45de1d/infra/docker/go-service.Dockerfile); fraud uses the same image pattern from `src/payment-gateway/fraud`. All six Go services use the `infra/charts/payment-gateway` services map, with independent Deployments and Services. Seven explicit image jobs share one workflow (see [CONTRIBUTING](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4b1fc186f180fbfd3c1eab9f5e8037dcfe45de1d/CONTRIBUTING.md)).
 
 In the marketplace, `services/orders/cmd/orders/main.go` demonstrates a composition root, `shared/runtime/http.go` bounded HTTP shutdown, `shared/err/grpcerr/map.go` transport error mapping and `docs/development/code-generation.md` workspace/module conventions. This repository adopts those patterns selectively and keeps gateway domain ownership separate.

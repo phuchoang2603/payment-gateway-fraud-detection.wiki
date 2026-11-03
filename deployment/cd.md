@@ -57,6 +57,24 @@ For an incident, run `kubectl --kubeconfig ~/.kube/talos-prod.yaml argo rollouts
 
 Prod acceptance on 2026-11-03 preserved ready stable endpoints through Deployment adoption and removal. A candidate with no traffic aborted at its first measurement after the five-minute warm-up. A faulted candidate was rejected at 7.2% errors and insufficient traffic (97 requests against a minimum of 100), restoring stable/canary weights to 100/0; the rollout alert fired and resolved on retry. Argo CD reconciliation preserved active weights, internal callers stayed on stable, and public `/v1/payments` remained HTTP 404. The healthy retry passed both observations at 10%, 25% and 50%, then promoted automatically with ready endpoints on the new stable revision.
 
+Browser captures from the retained prod AnalysisRuns below show the failed attempts and healthy retry. The Rollouts UI displays UTC−05:00; all captures are from 2026-11-03.
+
+With no candidate traffic, Analysis 2-1 failed after warm-up. The blank measurement is an empty query result, not zero requests.
+
+![No-data analysis rejected an empty candidate request result](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/deployment/images/edge-analysis-no-data-2026-11-03.png)
+
+The fault attempt, Analysis 2-1.1, failed the 1% error threshold: the UI rounds the stored 0.0721649 fraction to 0.07. Its request guard also failed; freshness and p95 passed.
+
+![Faulted candidate failed the error-rate guard](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/deployment/images/edge-analysis-failed-2026-11-03.png)
+
+On the healthy retry, final-stage Analysis 2-5 passed all four guards. Its two request observations were 1,703 and 1,832.
+
+![Healthy candidate passed both final-stage observations](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/deployment/images/edge-analysis-passed-2026-11-03.png)
+
+All three stages completed, promoting revision `787688ff9d` to stable at 100% traffic.
+
+![Completed Edge rollout with the new stable revision](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/deployment/images/edge-rollout-promoted-2026-11-03.png)
+
 ## Runtime configuration
 
 Python services take settings from configuration files and environment variables, never command-line flags. Every service validates its configuration at startup and exits non-zero with a sanitized diagnostic on invalid values; booleans accept only `true` or `false`.
@@ -85,4 +103,4 @@ The gateway chart sets `terminationGracePeriodSeconds: 30` to cover the 10 s dra
 
 ## Gateway verification
 
-The 2026-10-23 acceptance run against prod is recorded in the [gateway verification evidence](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/64e6d4faea54ecb1d89c0113dd808994dba46155/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md): synthetic tokenization; approve, risk-decline, processor-decline, timeout-then-recovery and expiry paths; decline-then-approve through the hosted page with signed webhooks; Redis fallback; Connect restart and Kafka outage catch-up; byte-equal topic payloads; and the ledger lifecycle check. A short smoke run does not establish the monthly availability objective or the nominal load target.
+The 2026-10-23 acceptance run against prod is recorded in the [gateway verification evidence](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4b1fc186f180fbfd3c1eab9f5e8037dcfe45de1d/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md): synthetic tokenization; approve, risk-decline, processor-decline, timeout-then-recovery and expiry paths; decline-then-approve through the hosted page with signed webhooks; Redis fallback; Connect restart and Kafka outage catch-up; byte-equal topic payloads; and the ledger lifecycle check. A short smoke run does not establish the monthly availability objective or the nominal load target.
