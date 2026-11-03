@@ -6,34 +6,35 @@ GitHub Actions validates pull requests and `main`; successful checks gate image 
 
 | Workflow | Validation |
 |---|---|
-| [CI](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/010069a01c9041d96964f9cdd2cb5a44400807b9/.github/workflows/ci.yml) | Contract lint, generated-reference diff, Helm lint/render for all charts and values |
-| [Go CI](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/010069a01c9041d96964f9cdd2cb5a44400807b9/.github/workflows/go-ci.yml) | Lint, unit tests, Postgres integration tests through testcontainers, changed-code mutation testing on PRs |
-| [Python CI](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/010069a01c9041d96964f9cdd2cb5a44400807b9/.github/workflows/python-ci.yml) | Ruff lint/format and pytest per project |
+| [CI](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b36e09cdedf7564034540eed1fd62ea2e72b97b1/.github/workflows/ci.yml) | Contract lint, generated-reference diff, Helm lint/render for all charts and values |
+| [Go CI](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b36e09cdedf7564034540eed1fd62ea2e72b97b1/.github/workflows/go-ci.yml) | Lint, unit tests, Postgres integration tests through testcontainers, changed-code mutation testing on PRs |
+| [Python CI](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b36e09cdedf7564034540eed1fd62ea2e72b97b1/.github/workflows/python-ci.yml) | Ruff lint/format, pytest and coverage artifacts per project; knowledge API mutation results for affected knowledge API code |
 
-[`scripts/ci-checks.sh`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/010069a01c9041d96964f9cdd2cb5a44400807b9/scripts/ci-checks.sh) holds shared checks. On PRs, [`ci-matrix.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/010069a01c9041d96964f9cdd2cb5a44400807b9/scripts/ci-matrix.py) selects affected projects and local dependencies; `main` tests every project.
+[`scripts/ci-checks.sh`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b36e09cdedf7564034540eed1fd62ea2e72b97b1/scripts/ci-checks.sh) holds shared checks. On PRs, [`ci-matrix.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b36e09cdedf7564034540eed1fd62ea2e72b97b1/scripts/ci-matrix.py) selects affected projects and local dependencies; `main` tests every project.
 
 ## Test techniques
 
 | FSDS criterion | Implementation example |
 |---|---|
-| API tests with fixtures and mocks | [Feast server tests](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/010069a01c9041d96964f9cdd2cb5a44400807b9/src/data-pipeline/feast/tests/test_server.py), [fixtures](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/010069a01c9041d96964f9cdd2cb5a44400807b9/src/data-pipeline/feast/tests/conftest.py): FastAPI client against a store double |
-| Equivalence partitioning and boundary values | [Fraud policy](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/010069a01c9041d96964f9cdd2cb5a44400807b9/src/payment-gateway/fraud/internal/domain/policy_test.go): amount/account-age boundaries; [request features](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/010069a01c9041d96964f9cdd2cb5a44400807b9/src/data-pipeline/feast/tests/test_request.py): country pair, history and scoring hour |
-| Mutation testing, >80% on changed code | [Go CI](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/010069a01c9041d96964f9cdd2cb5a44400807b9/.github/workflows/go-ci.yml); the recorded full-run results below separate killed mutants from untested mutants |
-| Property-based idempotency | [Gold ranges](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/010069a01c9041d96964f9cdd2cb5a44400807b9/src/data-pipeline/batch/tests/gold/test_gold_ranges.py): reruns and range splits; [payment lifecycle](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/010069a01c9041d96964f9cdd2cb5a44400807b9/src/payment-gateway/payments/internal/domain/payment_property_test.go): arbitrary command sequences preserve state invariants |
+| API tests with fixtures and mocks | [Feast server tests](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b36e09cdedf7564034540eed1fd62ea2e72b97b1/src/data-pipeline/feast/tests/test_server.py), [fixtures](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b36e09cdedf7564034540eed1fd62ea2e72b97b1/src/data-pipeline/feast/tests/conftest.py): FastAPI client against a store double |
+| Equivalence partitioning and boundary values | [Fraud policy](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b36e09cdedf7564034540eed1fd62ea2e72b97b1/src/payment-gateway/fraud/internal/domain/policy_test.go): amount/account-age boundaries; [request features](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b36e09cdedf7564034540eed1fd62ea2e72b97b1/src/data-pipeline/feast/tests/test_request.py): country pair, history and scoring hour |
+| Mutation testing, >80% on changed code | Go CI uses changed-code mutations on PRs. Python CI caches native mutmut results for the knowledge API; source-only changes retest changed functions, while test/dependency changes start a new baseline. |
+| Generator and Spark behavior | Physical v2/v3 Parquet cutover, deterministic generation across workers/shards, delayed chargebacks and redelivery; mixed-schema Bronze-to-Silver ingestion, deduplication and equivalent skew-join outputs |
+| Property-based idempotency | [Knowledge API](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b36e09cdedf7564034540eed1fd62ea2e72b97b1/src/llm/rag_serving/tests/test_service.py): arbitrary repeated chunk reads; [Gold ranges](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b36e09cdedf7564034540eed1fd62ea2e72b97b1/src/data-pipeline/batch/tests/gold/test_gold_ranges.py): reruns and range splits; [payment lifecycle](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b36e09cdedf7564034540eed1fd62ea2e72b97b1/src/payment-gateway/payments/internal/domain/payment_property_test.go): arbitrary command sequences preserve state invariants |
 | API throughput and latency | [Knowledge API Locust report](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/main/docs/llm/loadtest/knowledge-api-locust.html): 140.31 req/s, p95 310 ms, zero failures (2026-10-30); Feast retrieval load-test evidence pending |
 
 ## Coverage and mutation results
 
-Coverage from CI (`python-test-evidence-*` and `go-test-evidence-*` artifacts), 2026-11-01. Go counts only handwritten code; sqlc and protobuf output is excluded.
+Coverage from CI (`python-test-evidence-*` and `go-test-evidence-*` artifacts), 2026-11-01; API rows refreshed on 2026-11-03. Go counts only handwritten code; sqlc and protobuf output is excluded.
 
 | Project | Line coverage | Branch coverage |
 |---|---|---|
 | data-pipeline/streaming | 89.0% | 84.1% |
 | data-pipeline/simulator | 87.1% | 78.4% |
 | data-pipeline/batch | 86.1% | 70.6% |
-| data-pipeline/feast | 93.4% | 87.2% |
+| data-pipeline/feast | 92.3% | 87.5% |
 | data-pipeline/openmetadata | 50.2% | 39.7% |
-| llm/rag\_serving | 97.1% | 90.0% |
+| llm/rag\_serving | 97.1% | 100.0% |
 | llm/common | 68.8% | 45.0% |
 | llm/rag\_pipeline | 61.7% | 73.6% |
 
@@ -47,10 +48,12 @@ Coverage from CI (`python-test-evidence-*` and `go-test-evidence-*` artifacts), 
 | processor-simulator | 100% | 37.2% | 6 killed, 0 lived, 40 not covered: 100%, 13.0% |
 | shared | | 42.1% | 64 killed, 0 lived, 25 not covered: 100%, 71.9% |
 
-Domain coverage is 87–100%; whole-module coverage includes transport, repositories and startup. These figures do **not** establish the rubric's >90% coverage target for every project. Captures of the CI test/coverage output are still missing; the tables record artifact results.
+The >90% line-coverage requirement applies to feature and knowledge APIs. Generator and Spark tests verify behavior; Go domain and whole-module figures describe other scopes. API results come from [knowledge run 41720339368](https://github.com/phuchoang2603/payment-gateway-fraud-detection/actions/runs/41720339368) and [feature run 41719434901](https://github.com/phuchoang2603/payment-gateway-fraud-detection/actions/runs/41719434901).
+
+The knowledge API mutation baseline killed **98/107 mutants (91.6%)**: nine survived, none untested, skipped or timed out. Native reports are CI artifacts; the HTTP listener bootstrap lives in `__main__.py`, outside the API mutation scope. Captures of the CI test/coverage output remain missing.
 
 ## Deployed verification
 
-The 2026-10-23 acceptance run against prod is recorded in the [gateway verification evidence](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/010069a01c9041d96964f9cdd2cb5a44400807b9/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md): synthetic tokenization; approve, risk-decline, processor-decline, timeout-then-recovery and expiry paths; decline-then-approve through the hosted page with signed webhooks; Redis fallback; Connect restart and Kafka outage catch-up; byte-equal topic payloads; and the ledger lifecycle check. A short smoke run does not establish the monthly availability objective or the nominal load target.
+The 2026-10-23 acceptance run against prod is recorded in the [gateway verification evidence](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b36e09cdedf7564034540eed1fd62ea2e72b97b1/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md): synthetic tokenization; approve, risk-decline, processor-decline, timeout-then-recovery and expiry paths; decline-then-approve through the hosted page with signed webhooks; Redis fallback; Connect restart and Kafka outage catch-up; byte-equal topic payloads; and the ledger lifecycle check. A short smoke run does not establish the monthly availability objective or the nominal load target.
 
 On 2026-11-03, Edge canary acceptance covered no-data rejection, fault rejection and healthy promotion (10/25/50% stages, each requiring two passing observations). The healthy run returned 14,400/14,400 checkout GETs as HTTP 200 over 20 minutes at 12 requests/s, with client p95 105 ms. This measures checkout reads, not feature-retrieval capacity or payment processing.
