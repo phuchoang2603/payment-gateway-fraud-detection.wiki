@@ -34,4 +34,4 @@
 *   [Infrastructure and IaC](infra)
 *   [Docker, CD and canary deployment](cd)
 *   [Observability](deployment-observability)
-*   [Security, secrets and routing](security)
+*   [Security and secrets](security)
