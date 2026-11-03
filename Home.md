@@ -8,7 +8,7 @@ The system has three layers on one shared Kubernetes platform: the payment gatew
 
 ### Data
 
-*   **Payment events:** one lifecycle event per payment change, from the Payments ledger through outbox CDC (online) or the historical generator (offline). Contract: [payment events](historical-payments-payment-events); wire format: [`contracts/payments/v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/contracts/payments/v1).
+*   **Payment events:** one lifecycle event per payment change, from the Payments ledger through outbox CDC (online) or the historical generator (offline). Contract: [payment events](historical-payments-payment-events); wire format: [`contracts/payments/v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/contracts/payments/v1).
 *   **Fraud labels:** simulation truth and chargebacks per attempt, available later than the attempt. Contract: [fraud labels](historical-payments-fraud-labels).
 *   **Attempt context:** customer, merchant, order, device, network and payment-method fingerprints carried on each attempt, curated into Silver attempts ([offline data](offline)).
 
@@ -113,13 +113,13 @@ flowchart TB
     F -.->|"planned scoring"| KS
 ```
 
-Only Edge `/checkout/*` is publicly routed. Internal APIs are ClusterIP-only behind the Istio ambient mesh with service-account authorization; see [routing](routing). The marketplace context is in the [marketplace gateway note](https://github.com/phuchoang2603/refurbished-marketplace/blob/main/docs/ecommerce-fraud-gateway.md).
+Only Edge `/checkout/*` is publicly routed. Internal APIs are ClusterIP-only behind the Istio ambient mesh with service-account authorization; see [security and routing](security#routing-and-gateway). The marketplace context is in the [marketplace gateway note](https://github.com/phuchoang2603/refurbished-marketplace/blob/main/docs/ecommerce-fraud-gateway.md).
 
 ## Roadmap
 
 Status of each capability, grouped like the course rubric. **Done** means implemented and exercised with recorded results on the linked page; **in progress** means implementation is under review; **planned** means designed but not built. Course tools are replaced by platform equivalents where noted (Argo Workflows for Airflow, OpenMetadata for DataHub, Kubeflow Model Registry for MLflow, GitHub Actions for Jenkins).
 
-Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/openspec/changes); finished changes are archived there.
+Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/openspec/changes); finished changes are archived there.
 
 ### Data platform
 
@@ -170,8 +170,7 @@ Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/paym
 | Infrastructure and IaC | Cloud/VM provisioning, Talos bootstrap and shared operators | [Infrastructure](infra) | Platform-owned; provisioning captures pending |
 | Docker, CD and canary deployment | Image optimization, test/build/deploy flow and guarded Edge promotion | [Delivery](cd) | Prod canary verified 2026-11-03 |
 | Observability | Metrics, logs, traces and alert evaluation | [Observability](deployment-observability) | Prod captures recorded; external alert delivery disabled |
-| Security and secrets | Doppler, External Secrets and service authorization | [Security](security) | Implemented; secret-delivery capture pending |
-| Routing and gateway | Public checkout, private APIs, authentication and gateway policy | [Routing](routing) | Edge verified; remaining access-control proof listed |
+| Security, secrets and routing | Doppler, External Secrets, public checkout, private APIs and gateway authorization | [Security](security) | Edge verified; secret-delivery and access-control captures pending |
 
 ## Limits and scope
 

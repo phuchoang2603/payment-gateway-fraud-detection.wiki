@@ -1,6 +1,6 @@
 # Online data
 
-Live gateway events and bounded historical replay use the same PyFlink feature operators. Both publish an epoch-scoped feature journal and persist stream features to Iceberg; the live feature writer also pushes updates to Feast/Redis. Spark handles the [offline path](offline); physical storage is covered in [storage](storage).
+Live gateway events and bounded historical replay use the same PyFlink feature operators. Both publish an epoch-scoped feature journal and persist stream features to Iceberg; the live feature writer also pushes updates to Feast/Redis.
 
 ## Live simulator
 
@@ -36,9 +36,9 @@ The simulator continues the historical entity world: it rebuilds the world from 
 
 ### Windows
 
-The job reads only `attempt_started` events, keyed on the client `attempted_at`; risk decisions do not gate contributions. Per-customer and per-method attempt counts over 5 minutes, 1 hour and 24 hours, plus distinct customer devices over 24 hours, cover `[t − window, t)`. Per-window coverage stays unknown until the job has run for that window's length, and missing history is null, never zero. An attempt time after its observed availability fails the job. Long 7- and 30-day windows are computed offline by DP3, not by Flink; there is no HybridSource bootstrap. See [feature store](feature-store).
+The job reads only `attempt_started` events, keyed on the client `attempted_at`; risk decisions do not gate contributions. Per-customer and per-method attempt counts over 5 minutes, 1 hour and 24 hours, plus distinct customer devices over 24 hours, cover `[t − window, t)`. Per-window coverage stays unknown until the job has run for that window's length, and missing history is null, never zero. An attempt time after its observed availability fails the job. Long 7- and 30-day windows are computed offline by DP3, not by Flink; there is no HybridSource bootstrap.
 
-Each keyed customer/method [`Entity`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/src/data-pipeline/streaming/fraud_streaming/model.py) expires old entries before admitting pending ones. The admission loop is:
+Each keyed customer/method [`Entity`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/src/data-pipeline/streaming/fraud_streaming/model.py) expires old entries before admitting pending ones. The admission loop is:
 
 ```python
 for window in WINDOWS:
@@ -52,7 +52,7 @@ Pending inputs enter one microsecond after their attempt time; expiry heaps avoi
 
 ### Late, too-late and duplicate trace
 
-[`job.build_updates`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/src/data-pipeline/streaming/fraud_streaming/job.py) wires source validation → event-ID dedup → attempt-identity dedup → customer/method windows → journal, with invalid/conflicting records sent to rejects.
+[`job.build_updates`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/src/data-pipeline/streaming/fraud_streaming/job.py) wires source validation → event-ID dedup → attempt-identity dedup → customer/method windows → journal, with invalid/conflicting records sent to rejects.
 
 <a id="flink-ui"></a>
 
@@ -69,7 +69,7 @@ Consider a covered entity at 12:10 UTC, with no other attempts:
 | Attempt time 11:59 on the previous day, delivered at 12:10 | It is beyond the 24-hour retained horizon | `Packet.too_late` is true; the operator increments `too_late` and omits the contribution |
 | Existing identity with different business content | Keeping an arbitrary copy hides a conflict | The reject sink records `conflicting_duplicate` |
 
-These are boundary examples, not newly captured live output. In live mode [`Timeline`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/src/data-pipeline/streaming/fraud_streaming/operators.py) uses processing-time timers while `Entity` applies attempt-time membership. A watermark screenshot alone therefore cannot prove live late-arrival correctness. Too-late records are counted and logged; they do not have a dedicated too-late side-output topic. The rejects topic serves invalid or conflicting records.
+These are boundary examples, not newly captured live output. In live mode [`Timeline`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/src/data-pipeline/streaming/fraud_streaming/operators.py) uses processing-time timers while `Entity` applies attempt-time membership. A watermark screenshot alone therefore cannot prove live late-arrival correctness. Too-late records are counted and logged; they do not have a dedicated too-late side-output topic. The rejects topic serves invalid or conflicting records.
 
 ### Metrics
 
@@ -82,7 +82,7 @@ These are boundary examples, not newly captured live output. In live mode [`Time
 
 ### Local correctness comparison
 
-[`fraud_streaming/benchmark.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/src/data-pipeline/streaming/fraud_streaming/benchmark.py) replays a seeded workload with known shares through the job's own window, deduplication and horizon logic:
+[`fraud_streaming/benchmark.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/src/data-pipeline/streaming/fraud_streaming/benchmark.py) replays a seeded workload with known shares through the job's own window, deduplication and horizon logic:
 
 *   late attempts (5–15 minutes);
 *   too-late attempts (beyond 24 hours);
@@ -156,9 +156,9 @@ The counters above came from Flink's REST API (`/jobs/<id>/vertices/<id>/metrics
 
 ## Historical replay
 
-[`stream-history`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/infra/charts/data-pipelines/templates/stream-history.yaml) plans bounded date units, seeds isolated Kafka topics from Bronze, runs Flink to `FINISHED`, writes history features, then cleans up and publishes lineage. [`history.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/src/data-pipeline/streaming/fraud_streaming/history.py) owns planning/seeding; [`job.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/src/data-pipeline/streaming/fraud_streaming/job.py) runs the shared operators with a logical seed clock. Historical topics and epoch `history-v19` are isolated from live `payments.events.v1` and `live-v19`; replay never overwrites live features.
+[`stream-history`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/infra/charts/data-pipelines/templates/stream-history.yaml) plans bounded date units, seeds isolated Kafka topics from Bronze, runs Flink to `FINISHED`, writes history features, then cleans up and publishes lineage. [`history.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/src/data-pipeline/streaming/fraud_streaming/history.py) owns planning/seeding; [`job.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/src/data-pipeline/streaming/fraud_streaming/job.py) runs the shared operators with a logical seed clock. Historical topics and epoch `history-v19` are isolated from live `payments.events.v1` and `live-v19`; replay never overwrites live features.
 
-Run `stream-history` with `start`/`end` only after Bronze is published. Unit size and parallelism come from `features.historyUnitDays` and `features.historyParallelism` in the environment's values. [Orchestration](orchestration-governance#workflows) owns the workflow stages; [feature-store recovery](feature-store) owns materialization.
+Run `stream-history` with `start`/`end` only after Bronze is published. Unit size and parallelism come from `features.historyUnitDays` and `features.historyParallelism` in the environment's values. Redis stream recovery is a separate `feast-materialize stream-recovery` run over the last 24 hours 5 minutes.
 
 ### Flink processing and publication
 

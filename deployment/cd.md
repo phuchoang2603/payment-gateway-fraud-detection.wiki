@@ -1,10 +1,10 @@
 # Docker, CD and canary deployment
 
-GitHub Actions builds images after [CI validation](ci); Argo CD reconciles application Helm charts. CI has no cluster credentials.
+GitHub Actions builds images after contract/Helm checks, Go tests and Python tests; Argo CD reconciles application Helm charts. CI has no cluster credentials.
 
 ## Docker images
 
-Application images are built from Dockerfiles in [`infra/docker`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/infra/docker). Images run as non-root; Go uses a shared multi-stage build and a static binary on distroless. Python builds install locked dependencies before source for caching and copy runtime dependencies from build stages.
+Application images are built from Dockerfiles in [`infra/docker`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/infra/docker). Images run as non-root; Go uses a shared multi-stage build and a static binary on distroless. Python builds install locked dependencies before source for caching and copy runtime dependencies from build stages.
 
 | Images | Dockerfile / runtime |
 |---|---|
@@ -32,24 +32,24 @@ Measured image optimization (`linux/amd64`); compressed size is registry layer b
 | Trusted, non-draft pull request | `deploy/dev` | Dev |
 | `main` | `deploy/prod` | Prod |
 
-1.  [`release.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/.github/workflows/release.yml) calls [`scripts/release.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/scripts/release.py) to compare each image's inputs in [`service-images.json`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/.github/service-images.json) against its deployed revision.
-2.  [`build-image.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/.github/workflows/build-image.yml) builds affected images into GHCR with immutable `pr-<number>-<sha>` or `main-<sha>` tags. Unchanged images retain their tags; chart-only releases reuse all images.
-3.  Publication waits for every other workflow on that commit/event to succeed and skips superseded revisions. It records the chart revision and image tags in [`release.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/infra/argocd/app-of-apps/release.yaml) on the release branch.
-4.  The [dev](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/infra/argocd/dev/root.yaml) or [prod](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/infra/argocd/prod/root.yaml) root reconciles the release. Bootstrap requires the namespace, Doppler token, AppProject and root once.
+1.  [`release.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/.github/workflows/release.yml) calls [`scripts/release.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/scripts/release.py) to compare each image's inputs in [`service-images.json`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/.github/service-images.json) against its deployed revision.
+2.  [`build-image.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/.github/workflows/build-image.yml) builds affected images into GHCR with immutable `pr-<number>-<sha>` or `main-<sha>` tags. Unchanged images retain their tags; chart-only releases reuse all images.
+3.  Publication waits for every other workflow on that commit/event to succeed and skips superseded revisions. It records the chart revision and image tags in [`release.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/infra/argocd/app-of-apps/release.yaml) on the release branch.
+4.  The [dev](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/infra/argocd/dev/root.yaml) or [prod](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/infra/argocd/prod/root.yaml) root reconciles the release. Bootstrap requires the namespace, Doppler token, AppProject and root once.
 
-The same flow delivers services and pipeline WorkflowTemplates; Argo Workflows runs the jobs ([orchestration](orchestration-governance)). Prod enables the gateway, Kafka, data pipelines with Flink/Feast, ClickHouse and lakehouse. Live traffic, LLM and RAG applications are disabled there. See [deployable units](Home#deployable-units), [chart values](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/infra/charts) and [secret delivery](security) for workload configuration.
+The same flow delivers services and pipeline WorkflowTemplates; Argo Workflows runs their plan, build, validation and publish stages. Prod enables the gateway, Kafka, data pipelines with Flink/Feast, ClickHouse and lakehouse. Live traffic, LLM and RAG applications are disabled there. Nonsecret settings are in [chart values](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/infra/charts); Doppler credentials reach workloads through External Secrets.
 
 ## Edge progressive delivery
 
-Only Edge uses a canary; the other five Go services remain Deployments. Rollouts controls the public route's `edge`/`edge-canary` weights and Service hash selectors; Argo CD ignores those controller-owned fields. Internal callers use stable `edge`; see [routing](routing).
+Only Edge uses a canary; the other five Go services remain Deployments. Rollouts controls the public route's `edge`/`edge-canary` weights and Service hash selectors; Argo CD ignores those controller-owned fields. Internal callers use stable `edge`; only public `/checkout/` traffic is split.
 
-The platform supplies Rollouts v1.10.1 and Gateway API plugin v0.17.0. The application owns the [Rollout and analysis templates](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/infra/charts/payment-gateway/templates/rollout.yaml). Dev receives configuration only; acceptance runs directly against prod.
+The platform supplies Rollouts v1.10.1 and Gateway API plugin v0.17.0. The application owns the [Rollout and analysis templates](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/infra/charts/payment-gateway/templates/rollout.yaml). Dev receives configuration only; acceptance runs directly against prod.
 
 Subsequent candidates receive 10%, 25%, then 50% of public checkout traffic. Each step warms up for five minutes and requires two passing observations, one minute apart: at least 100 candidate checkout requests in five minutes, 5xx fraction at most 1%, p95 at most one second and latest sample age at most 120 seconds. Queries select environment, namespace and Rollout pod hash; business declines do not count as 5xx. Empty, stale, non-finite or insufficient observations abort after warm-up; three consecutive query errors abort. The rollout's progress deadline is 30 minutes. Low traffic cannot silently promote.
 
 For an incident, run `kubectl --kubeconfig ~/.kube/talos-prod.yaml argo rollouts abort edge -n payment-gateway` when the kubectl plugin is installed, then revert the source image/chart and publish through the existing release flow. Confirm stable endpoints and HTTPRoute weights before considering recovery complete. Abort does not undo database migrations or changes to other services.
 
-Prod acceptance on 2026-11-03 verified abort to stable/canary weights 100/0, reconciliation without weight reset, and automatic promotion after two passing observations at each stage. [Monitoring](deployment-observability#verification) records the alert and request telemetry.
+Prod acceptance on 2026-11-03 verified abort to stable/canary weights 100/0, reconciliation without weight reset, and automatic promotion after two passing observations at each stage. The rollout failure alert fired on abort and resolved on retry.
 
 Browser captures from the retained prod AnalysisRuns below show the failed attempts and healthy retry. The Rollouts UI displays UTC−05:00; all captures are from 2026-11-03.
 

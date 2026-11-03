@@ -2,8 +2,7 @@
 
 **Payment gateway**
 
-*   [Architecture](architecture)
-*   [Flows](flows)
+*   [Payment gateway](architecture)
 *   [Conventions](conventions)
 
 **Data**
@@ -35,5 +34,4 @@
 *   [Infrastructure and IaC](infra)
 *   [Docker, CD and canary deployment](cd)
 *   [Observability](deployment-observability)
-*   [Security and secrets](security)
-*   [Routing and gateway](routing)
+*   [Security, secrets and routing](security)

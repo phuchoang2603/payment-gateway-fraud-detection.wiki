@@ -1,26 +1,26 @@
 # CI, validation and verification
 
-GitHub Actions validates pull requests and `main`; successful checks gate [image publication and deployment](cd#release-flow). Tests and builds run in CI. Local checks run in `devenv shell` (format, lint, schema validation and Helm rendering).
+GitHub Actions validates pull requests and `main`; successful checks gate image publication to GHCR and Argo CD deployment. Tests and builds run in CI. Local checks run in `devenv shell` (format, lint, schema validation and Helm rendering).
 
 ## CI checks
 
 | Workflow | Validation |
 |---|---|
-| [CI](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/.github/workflows/ci.yml) | Contract lint, generated-reference diff, Helm lint/render for all charts and values |
-| [Go CI](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/.github/workflows/go-ci.yml) | Lint, unit tests, Postgres integration tests through testcontainers, changed-code mutation testing on PRs |
-| [Python CI](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/.github/workflows/python-ci.yml) | Ruff lint/format and pytest per project |
+| [CI](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/.github/workflows/ci.yml) | Contract lint, generated-reference diff, Helm lint/render for all charts and values |
+| [Go CI](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/.github/workflows/go-ci.yml) | Lint, unit tests, Postgres integration tests through testcontainers, changed-code mutation testing on PRs |
+| [Python CI](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/.github/workflows/python-ci.yml) | Ruff lint/format and pytest per project |
 
-[`scripts/ci-checks.sh`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/scripts/ci-checks.sh) holds shared checks. On PRs, [`ci-matrix.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/scripts/ci-matrix.py) selects affected projects and local dependencies; `main` tests every project.
+[`scripts/ci-checks.sh`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/scripts/ci-checks.sh) holds shared checks. On PRs, [`ci-matrix.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/scripts/ci-matrix.py) selects affected projects and local dependencies; `main` tests every project.
 
 ## Test techniques
 
 | FSDS criterion | Implementation example |
 |---|---|
-| API tests with fixtures and mocks | [Feast server tests](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/src/data-pipeline/feast/tests/test_server.py), [fixtures](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/src/data-pipeline/feast/tests/conftest.py): FastAPI client against a store double |
-| Equivalence partitioning and boundary values | [Fraud policy](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/src/payment-gateway/fraud/internal/domain/policy_test.go): amount/account-age boundaries; [request features](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/src/data-pipeline/feast/tests/test_request.py): country pair, history and scoring hour |
-| Mutation testing, >80% on changed code | [Go CI](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/.github/workflows/go-ci.yml); the recorded full-run results below separate killed mutants from untested mutants |
-| Property-based idempotency | [Gold ranges](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/src/data-pipeline/batch/tests/gold/test_gold_ranges.py): reruns and range splits; [payment lifecycle](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/src/payment-gateway/payments/internal/domain/payment_property_test.go): arbitrary command sequences preserve state invariants |
-| API throughput and latency | [Knowledge API Locust report](rag#load-test-and-autoscaling); Feast retrieval load-test evidence remains pending |
+| API tests with fixtures and mocks | [Feast server tests](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/src/data-pipeline/feast/tests/test_server.py), [fixtures](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/src/data-pipeline/feast/tests/conftest.py): FastAPI client against a store double |
+| Equivalence partitioning and boundary values | [Fraud policy](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/src/payment-gateway/fraud/internal/domain/policy_test.go): amount/account-age boundaries; [request features](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/src/data-pipeline/feast/tests/test_request.py): country pair, history and scoring hour |
+| Mutation testing, >80% on changed code | [Go CI](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/.github/workflows/go-ci.yml); the recorded full-run results below separate killed mutants from untested mutants |
+| Property-based idempotency | [Gold ranges](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/src/data-pipeline/batch/tests/gold/test_gold_ranges.py): reruns and range splits; [payment lifecycle](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/src/payment-gateway/payments/internal/domain/payment_property_test.go): arbitrary command sequences preserve state invariants |
+| API throughput and latency | [Knowledge API Locust report](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/main/docs/llm/loadtest/knowledge-api-locust.html): 140.31 req/s, p95 310 ms, zero failures (2026-10-30); Feast retrieval load-test evidence pending |
 
 ## Coverage and mutation results
 
@@ -51,6 +51,6 @@ Domain coverage is 87–100%; whole-module coverage includes transport, reposito
 
 ## Deployed verification
 
-The 2026-10-23 acceptance run against prod is recorded in the [gateway verification evidence](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/5c882a20d8827df1c7f9bd29ef6f59e07ba4b378/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md): synthetic tokenization; approve, risk-decline, processor-decline, timeout-then-recovery and expiry paths; decline-then-approve through the hosted page with signed webhooks; Redis fallback; Connect restart and Kafka outage catch-up; byte-equal topic payloads; and the ledger lifecycle check. A short smoke run does not establish the monthly availability objective or the nominal load target.
+The 2026-10-23 acceptance run against prod is recorded in the [gateway verification evidence](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/89bb93d74b6cf627d9417c1c1b07eeb1a88135e7/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md): synthetic tokenization; approve, risk-decline, processor-decline, timeout-then-recovery and expiry paths; decline-then-approve through the hosted page with signed webhooks; Redis fallback; Connect restart and Kafka outage catch-up; byte-equal topic payloads; and the ledger lifecycle check. A short smoke run does not establish the monthly availability objective or the nominal load target.
 
-On 2026-11-03, Edge canary acceptance covered no-data rejection, fault rejection and healthy promotion ([screenshots and thresholds](cd#edge-progressive-delivery)). The healthy run returned 14,400/14,400 checkout GETs as HTTP 200 over 20 minutes at 12 requests/s, with client p95 105 ms. This measures checkout reads, not feature-retrieval capacity or payment processing.
+On 2026-11-03, Edge canary acceptance covered no-data rejection, fault rejection and healthy promotion (10/25/50% stages, each requiring two passing observations). The healthy run returned 14,400/14,400 checkout GETs as HTTP 200 over 20 minutes at 12 requests/s, with client p95 105 ms. This measures checkout reads, not feature-retrieval capacity or payment processing.
