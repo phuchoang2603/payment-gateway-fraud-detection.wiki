@@ -4,7 +4,7 @@ The platform owns VictoriaMetrics, VictoriaLogs, VictoriaTraces and Grafana. App
 
 ## Collection and signals
 
-Six Go services export metrics and traces through [`shared/observe`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2607edb4aa2a2e48433aa9ebcab327e8a327fc97/src/payment-gateway/shared/observe) over OTLP/HTTP. JSON stdout logs carry active `trace_id`/`span_id` fields for correlation. [Chart telemetry values](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2607edb4aa2a2e48433aa9ebcab327e8a327fc97/infra/charts/payment-gateway/values.yaml) configure the shared agents, export intervals and sampling; the binaries default to disabled.
+Six Go services export metrics and traces through [`shared/observe`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/src/payment-gateway/shared/observe) over OTLP/HTTP. JSON stdout logs carry active `trace_id`/`span_id` fields for correlation. [Chart telemetry values](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/infra/charts/payment-gateway/values.yaml) configure the shared agents, export intervals and sampling; the binaries default to disabled.
 
 | Signal | What it measures |
 |---|---|
@@ -18,7 +18,7 @@ Trace context crosses gRPC and the Debezium event header into notifier retries. 
 
 ## Dashboards and alerts
 
-[Gateway dashboards](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2607edb4aa2a2e48433aa9ebcab327e8a327fc97/infra/charts/payment-gateway/dashboards) and [monitoring rules](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2607edb4aa2a2e48433aa9ebcab327e8a327fc97/infra/charts/payment-gateway/templates/monitoring.yaml) cover service operations and canary health. [Data dashboards](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2607edb4aa2a2e48433aa9ebcab327e8a327fc97/infra/charts/data-pipelines/dashboards) cover Kafka/Flink and job state. Grafana discovers their labelled ConfigMaps; VMAgent/VMAlert select application namespaces.
+[Gateway dashboards](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/infra/charts/payment-gateway/dashboards) and [monitoring rules](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/infra/charts/payment-gateway/templates/monitoring.yaml) cover service operations and canary health. [Data dashboards](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/infra/charts/data-pipelines/dashboards) cover Kafka/Flink and job state. Grafana discovers their labelled ConfigMaps; VMAgent/VMAlert select application namespaces.
 
 Select the environment before comparing results. VictoriaMetrics preserves dotted OTLP names and resource labels; canary queries also select `rollout.revision`. Missing series remain **No data**, never a healthy zero. The canary thresholds are acceptance settings, not measured SLOs.
 
@@ -26,9 +26,9 @@ Namespace-local rules cover sustained errors/latency, notification age, lag, fai
 
 ## Verification
 
-Deployed acceptance on 2026-10-24 (change [`go-service-observability`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2607edb4aa2a2e48433aa9ebcab327e8a327fc97/openspec/changes/archive/2026-10-24-go-service-observability/proposal.md)): a sampled approved and declined flow produced connected traces across all six service identities, including fraud spans under Payments and notifier delivery spans in the same trace. With the exporter unreachable, payments still succeeded and every pod exited within 3 s of termination. Application pods used 1–4 mCPU and 3–5 MiB at idle.
+Deployed acceptance on 2026-10-24 (change [`go-service-observability`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/openspec/changes/archive/2026-10-24-go-service-observability/proposal.md)): a sampled approved and declined flow produced connected traces across all six service identities, including fraud spans under Payments and notifier delivery spans in the same trace. With the exporter unreachable, payments still succeeded and every pod exited within 3 s of termination. Application pods used 1–4 mCPU and 3–5 MiB at idle.
 
-Fraud retrieves online features directly through its [Feast adapter](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2607edb4aa2a2e48433aa9ebcab327e8a327fc97/src/payment-gateway/fraud/internal/adapters/feast/client.go). Feature/model diagnostics, serving deadlines and cold starts require separate verification from Edge checkout canary analysis.
+Fraud retrieves online features directly through its [Feast adapter](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/src/payment-gateway/fraud/internal/adapters/feast/client.go). Feature/model diagnostics, serving deadlines and cold starts require separate verification from Edge checkout canary analysis.
 
 Prod verification on 2026-11-03 confirmed Kafka and Flink scrape targets, both operational dashboards in Grafana, native Workflow/Spark signals, candidate-specific OTLP series, a connected Edge/Payments trace and matching request logs. The rollout failure alert fired after an aborted candidate and resolved on retry. External alert delivery remains disabled by the shared `blackhole` receiver.
 
