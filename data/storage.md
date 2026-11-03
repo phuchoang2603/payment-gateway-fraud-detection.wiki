@@ -48,7 +48,7 @@ Kafka offsets are derived from the Bronze rows themselves, not from snapshot met
 
 ### Implementation references
 
-Catalog/session setup: [`spark.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2ca0c90b744b95b2278ac7262f9864e7dbb6e9a1/src/data-pipeline/batch/batch/spark.py). Table properties and branch writes: [`lakehouse.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2ca0c90b744b95b2278ac7262f9864e7dbb6e9a1/src/data-pipeline/batch/batch/lakehouse.py). Maintenance: [`maintenance.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2ca0c90b744b95b2278ac7262f9864e7dbb6e9a1/src/data-pipeline/batch/batch/maintenance.py). Mart DDL/build: [`gold/sql/marts`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2ca0c90b744b95b2278ac7262f9864e7dbb6e9a1/src/data-pipeline/batch/batch/gold/sql/marts), [`gold/marts.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2ca0c90b744b95b2278ac7262f9864e7dbb6e9a1/src/data-pipeline/batch/batch/gold/marts.py). Schema merge and dedup belong to [offline processing](offline#spark-processing).
+Catalog/session setup: [`spark.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/35793ebf6dc1c6d18bf8c5d4d4136d5d00f0f7d7/src/data-pipeline/batch/batch/spark.py). Table properties and branch writes: [`lakehouse.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/35793ebf6dc1c6d18bf8c5d4d4136d5d00f0f7d7/src/data-pipeline/batch/batch/lakehouse.py). Maintenance: [`maintenance.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/35793ebf6dc1c6d18bf8c5d4d4136d5d00f0f7d7/src/data-pipeline/batch/batch/maintenance.py). Mart DDL/build: [`gold/sql/marts`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/35793ebf6dc1c6d18bf8c5d4d4136d5d00f0f7d7/src/data-pipeline/batch/batch/gold/sql/marts), [`gold/marts.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/35793ebf6dc1c6d18bf8c5d4d4136d5d00f0f7d7/src/data-pipeline/batch/batch/gold/marts.py). Schema merge and dedup belong to [offline processing](offline#spark-processing).
 
 ### Write distribution results
 
@@ -84,7 +84,7 @@ flowchart LR
 
 ### Warehouse indexing
 
-DP3 builds two native MergeTree marts in the ClickHouse `marts` database ([DDL](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2ca0c90b744b95b2278ac7262f9864e7dbb6e9a1/src/data-pipeline/batch/batch/gold/sql/marts)); every structure serves a named fixed query.
+DP3 builds two native MergeTree marts in the ClickHouse `marts` database ([DDL](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/35793ebf6dc1c6d18bf8c5d4d4136d5d00f0f7d7/src/data-pipeline/batch/batch/gold/sql/marts)); every structure serves a named fixed query.
 
 | Structure | Choice | Query it serves |
 |---|---|---|

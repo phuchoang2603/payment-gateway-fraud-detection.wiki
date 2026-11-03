@@ -27,7 +27,7 @@ The simulator continues the historical entity world: it rebuilds the world from 
 
 ## Historical replay
 
-[`stream-history`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2ca0c90b744b95b2278ac7262f9864e7dbb6e9a1/infra/charts/data-pipelines/templates/stream-history.yaml) plans bounded date units, seeds isolated Kafka topics from Bronze, runs Flink to `FINISHED`, writes history features, then cleans up and publishes lineage. [`history.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2ca0c90b744b95b2278ac7262f9864e7dbb6e9a1/src/data-pipeline/streaming/fraud_streaming/history.py) owns planning/seeding; [`job.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2ca0c90b744b95b2278ac7262f9864e7dbb6e9a1/src/data-pipeline/streaming/fraud_streaming/job.py) runs the shared operators with a logical seed clock. Historical topics and epoch `history-v19` are isolated from live `payments.events.v1` and `live-v19`; replay never overwrites live features.
+[`stream-history`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/35793ebf6dc1c6d18bf8c5d4d4136d5d00f0f7d7/infra/charts/data-pipelines/templates/stream-history.yaml) plans bounded date units, seeds isolated Kafka topics from Bronze, runs Flink to `FINISHED`, writes history features, then cleans up and publishes lineage. [`history.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/35793ebf6dc1c6d18bf8c5d4d4136d5d00f0f7d7/src/data-pipeline/streaming/fraud_streaming/history.py) owns planning/seeding; [`job.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/35793ebf6dc1c6d18bf8c5d4d4136d5d00f0f7d7/src/data-pipeline/streaming/fraud_streaming/job.py) runs the shared operators with a logical seed clock. Historical topics and epoch `history-v19` are isolated from live `payments.events.v1` and `live-v19`; replay never overwrites live features.
 
 Run `stream-history` with `start`/`end` only after Bronze is published. Unit size and parallelism come from `features.historyUnitDays` and `features.historyParallelism` in the environment's values. [Orchestration](orchestration-governance#workflows) owns the workflow stages; [feature-store recovery](feature-store) owns materialization.
 
@@ -46,7 +46,7 @@ The job reads only `attempt_started` events, keyed on the client `attempted_at`;
 
 ### Window code
 
-Each keyed customer/method [`Entity`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2ca0c90b744b95b2278ac7262f9864e7dbb6e9a1/src/data-pipeline/streaming/fraud_streaming/model.py) expires old entries before admitting pending ones. The admission loop is:
+Each keyed customer/method [`Entity`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/35793ebf6dc1c6d18bf8c5d4d4136d5d00f0f7d7/src/data-pipeline/streaming/fraud_streaming/model.py) expires old entries before admitting pending ones. The admission loop is:
 
 ```python
 for window in WINDOWS:
@@ -60,7 +60,13 @@ Pending inputs enter one microsecond after their attempt time; expiry heaps avoi
 
 ### Late, too-late and duplicate trace
 
-[`job.build_updates`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2ca0c90b744b95b2278ac7262f9864e7dbb6e9a1/src/data-pipeline/streaming/fraud_streaming/job.py) wires source validation → event-ID dedup → attempt-identity dedup → customer/method windows → journal, with invalid/conflicting records sent to rejects. See the [recorded job graph](#flink-ui).
+[`job.build_updates`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/35793ebf6dc1c6d18bf8c5d4d4136d5d00f0f7d7/src/data-pipeline/streaming/fraud_streaming/job.py) wires source validation → event-ID dedup → attempt-identity dedup → customer/method windows → journal, with invalid/conflicting records sent to rejects.
+
+<a id="flink-ui"></a>
+
+![Job graph](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/data/images/online-job-graph.png)
+
+*Dev run, 2026-10-29 at about 11:51 UTC: source/progress observation → event dedup → attempt dedup → customer/method aggregation → journal/reject sinks. All operators run at parallelism 1 with 0% backpressure. The capture predates operator names (`KEYED PROCESS`); the UI shows UTC−4, so 07:51 is 11:51 UTC.*
 
 Consider a covered entity at 12:10 UTC, with no other attempts:
 
@@ -71,7 +77,7 @@ Consider a covered entity at 12:10 UTC, with no other attempts:
 | Attempt time 11:59 on the previous day, delivered at 12:10 | It is beyond the 24-hour retained horizon | `Packet.too_late` is true; the operator increments `too_late` and omits the contribution |
 | Existing identity with different business content | Keeping an arbitrary copy hides a conflict | The reject sink records `conflicting_duplicate` |
 
-These are boundary examples, not newly captured live output. In live mode [`Timeline`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2ca0c90b744b95b2278ac7262f9864e7dbb6e9a1/src/data-pipeline/streaming/fraud_streaming/operators.py) uses processing-time timers while `Entity` applies attempt-time membership. Logical history replay uses seed-clock event-time timers. A watermark screenshot alone therefore cannot prove live late-arrival correctness. Too-late records are counted and logged; they do not have a dedicated too-late side-output topic. The rejects topic serves invalid or conflicting records.
+These are boundary examples, not newly captured live output. In live mode [`Timeline`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/35793ebf6dc1c6d18bf8c5d4d4136d5d00f0f7d7/src/data-pipeline/streaming/fraud_streaming/operators.py) uses processing-time timers while `Entity` applies attempt-time membership. Logical history replay uses seed-clock event-time timers. A watermark screenshot alone therefore cannot prove live late-arrival correctness. Too-late records are counted and logged; they do not have a dedicated too-late side-output topic. The rejects topic serves invalid or conflicting records.
 
 ### Metrics
 
@@ -84,7 +90,7 @@ These are boundary examples, not newly captured live output. In live mode [`Time
 
 ### Replay benchmark
 
-[`fraud_streaming/benchmark.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2ca0c90b744b95b2278ac7262f9864e7dbb6e9a1/src/data-pipeline/streaming/fraud_streaming/benchmark.py) replays a seeded workload with known shares through the job's own window, deduplication and horizon logic:
+[`fraud_streaming/benchmark.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/35793ebf6dc1c6d18bf8c5d4d4136d5d00f0f7d7/src/data-pipeline/streaming/fraud_streaming/benchmark.py) replays a seeded workload with known shares through the job's own window, deduplication and horizon logic:
 
 *   late attempts (5–15 minutes);
 *   too-late attempts (beyond 24 hours);
@@ -191,7 +197,17 @@ One bounded dev run on 2026-10-29, from PR #101's dev releases. Prod was untouch
 
 Flink counters reset on restart and count only attempt starts; raw-topic duplicate rates cover all event types. The `1m_5m` metric includes processing delay, so it need not equal network lateness. No too-late or poison records were injected in this live run; replay fixtures cover those paths locally.
 
+![Backpressure on the event deduplication operator](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/data/images/online-backpressure.png)
+
+*Same dev run at about 12:12 UTC: event deduplication is 0% backpressured, 95% idle and 5% busy.*
+
+The counters above came from Flink's REST API (`/jobs/<id>/vertices/<id>/metrics`), using port 6125 allowed by the Cilium policy. A UI metrics-panel capture is still missing.
+
 ### Restart
+
+![Checkpoint history](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/data/images/online-checkpoints.png)
+
+*Before the restart, about 11:51 UTC (07:51 in the UI): checkpoints 171–180 completed every 10 s in about 0.7–1.2 s, at about 6.4 MB.*
 
 | Step | Result |
 |---|---|
@@ -199,23 +215,3 @@ Flink counters reset on restart and count only attempt starts; raw-topic duplica
 | Job restored | from checkpoint 181 at 11:51:40.443 UTC, 2.4 s after deletion |
 | First new checkpoint | 182 completed at 11:52:43.455 UTC, about 65 s after deletion |
 | Journal integrity | `fraud.feature-updates.v2.live-v18` over the run: 13,159 updates for 5,746 entities, with 0 repeated or conflicting `(key, revision)` pairs and 0 revision regressions, across this restart and the upgrade restart before it |
-
-### Flink UI
-
-The Flink UI shows browser local time, UTC−4: 07:25 and 07:51 in the captures are 11:25 and 11:51 UTC. The captures predate operator names, so every operator appears as `KEYED PROCESS`.
-
-![Job graph](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/data/images/online-job-graph.png)
-
-*Job graph at about 11:51 UTC, before the restart: source and progress observation, event deduplication, attempt deduplication, customer and method aggregation, and the journal and reject sinks. All run at parallelism 1 with 0% backpressure.*
-
-![Checkpoint history](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/data/images/online-checkpoints.png)
-
-*Checkpoint history at about 11:51 UTC: checkpoints 171–180 completed every 10 s in about 0.7–1.2 s, at about 6.4 MB.*
-
-![Backpressure on the event deduplication operator](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/data/images/online-backpressure.png)
-
-*Backpressure on the event deduplication operator at about 12:12 UTC: 0% backpressured, 95% idle, 5% busy.*
-
-The `too_late`, `duplicates_dropped`, `rejected` and lateness values above were read from the Flink REST API (`/jobs/<id>/vertices/<id>/metrics`). A capture of the UI's metrics panel is still missing.
-
-Metric queries use port 6125, allowed by the Cilium policy.
