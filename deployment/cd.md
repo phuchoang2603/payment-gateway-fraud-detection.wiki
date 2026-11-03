@@ -55,6 +55,8 @@ Subsequent candidates receive 10%, 25%, then 50% of public checkout traffic. Eac
 
 For an incident, run `kubectl --kubeconfig ~/.kube/talos-prod.yaml argo rollouts abort edge -n payment-gateway` when the kubectl plugin is installed, then revert the source image/chart and publish through the existing release flow. Confirm stable endpoints and HTTPRoute weights before considering recovery complete. Abort does not undo database migrations or changes to other services.
 
+Prod acceptance on 2026-11-03 preserved ready stable endpoints through Deployment adoption and removal. A candidate with no traffic aborted at its first measurement after the five-minute warm-up. A faulted candidate was rejected at 7.2% errors and insufficient traffic (97 requests against a minimum of 100), restoring stable/canary weights to 100/0; the rollout alert fired and resolved on retry. Argo CD reconciliation preserved active weights, internal callers stayed on stable, and public `/v1/payments` remained HTTP 404. The healthy retry passed both observations at 10%, 25% and 50%, then promoted automatically with ready endpoints on the new stable revision.
+
 ## Runtime configuration
 
 Python services take settings from configuration files and environment variables, never command-line flags. Every service validates its configuration at startup and exits non-zero with a sanitized diagnostic on invalid values; booleans accept only `true` or `false`.
@@ -83,4 +85,4 @@ The gateway chart sets `terminationGracePeriodSeconds: 30` to cover the 10 s dra
 
 ## Gateway verification
 
-The 2026-10-23 acceptance run against prod is recorded in the [gateway verification evidence](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b980e98baa8b4fb6b2875a030886818378679a7f/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md): synthetic tokenization; approve, risk-decline, processor-decline, timeout-then-recovery and expiry paths; decline-then-approve through the hosted page with signed webhooks; Redis fallback; Connect restart and Kafka outage catch-up; byte-equal topic payloads; and the ledger lifecycle check. A short smoke run does not establish the monthly availability objective or the nominal load target.
+The 2026-10-23 acceptance run against prod is recorded in the [gateway verification evidence](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/64e6d4faea54ecb1d89c0113dd808994dba46155/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md): synthetic tokenization; approve, risk-decline, processor-decline, timeout-then-recovery and expiry paths; decline-then-approve through the hosted page with signed webhooks; Redis fallback; Connect restart and Kafka outage catch-up; byte-equal topic payloads; and the ledger lifecycle check. A short smoke run does not establish the monthly availability objective or the nominal load target.
