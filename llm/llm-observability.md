@@ -13,7 +13,7 @@ The gateway exports no traces; its view is covered by its metrics. There is no O
 
 ## Metrics
 
-Scrape configuration: [`infra/charts/llm-platform/templates/scrape.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/055389aef673bd2a8d1909a1e69c76b030d08a6f/infra/charts/llm-platform/templates/scrape.yaml) and the `VMPodScrape` in [`infra/charts/rag-pipeline/templates/api.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/055389aef673bd2a8d1909a1e69c76b030d08a6f/infra/charts/rag-pipeline/templates/api.yaml). The queries below run in Explore; the agent-facing ones are also on the [dashboard](#grafana-dashboard).
+Scrape configuration: [`infra/charts/llm-platform/templates/scrape.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2607edb4aa2a2e48433aa9ebcab327e8a327fc97/infra/charts/llm-platform/templates/scrape.yaml) and the `VMPodScrape` in [`infra/charts/rag-pipeline/templates/api.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2607edb4aa2a2e48433aa9ebcab327e8a327fc97/infra/charts/rag-pipeline/templates/api.yaml). The queries below run in Explore; the agent-facing ones are also on the [dashboard](#grafana-dashboard).
 
 | What | Metric |
 |---|---|
@@ -49,13 +49,13 @@ The two MCP 500s are the cold-start timeout that loading the Feast store at star
 
 ## Grafana dashboard
 
-The "LLM agents" dashboard ([`files/dashboards/llm-agents.json`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/055389aef673bd2a8d1909a1e69c76b030d08a6f/infra/charts/llm-platform/files/dashboards/llm-agents.json)) shows A2A calls and failures per agent route, MCP tool calls by outcome, screen route calls, guard checks and screen latency, and the model's tokens, time to first token and round-trip. Over the evidence runs on 2026-10-31 (16:15 to 17:00 UTC): 32 calls to `/a2a/coordinator`, 15 `search_knowledge` calls, all successful:
+The "LLM agents" dashboard ([`files/dashboards/llm-agents.json`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2607edb4aa2a2e48433aa9ebcab327e8a327fc97/infra/charts/llm-platform/files/dashboards/llm-agents.json)) shows A2A calls and failures per agent route, MCP tool calls by outcome, screen route calls, guard checks and screen latency, and the model's tokens, time to first token and round-trip. Over the evidence runs on 2026-10-31 (16:15 to 17:00 UTC): 32 calls to `/a2a/coordinator`, 15 `search_knowledge` calls, all successful:
 
 ![Grafana LLM agents dashboard: A2A calls per agent, MCP tool calls by outcome, screening](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/llm/images/observability-agents-dashboard.png)
 
 ## Langfuse
 
-Self-hosted Langfuse v4 (4.72.0, chart 2.2.0) in `llm`, on the shared ClickHouse, behind the platform's Dex proxy ([`langfuse.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/055389aef673bd2a8d1909a1e69c76b030d08a6f/infra/charts/llm-platform/templates/langfuse.yaml)). It holds the agents' prompts and their A/B tests, and their traces.
+Self-hosted Langfuse v4 (4.72.0, chart 2.2.0) in `llm`, on the shared ClickHouse, behind the platform's Dex proxy ([`langfuse.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2607edb4aa2a2e48433aa9ebcab327e8a327fc97/infra/charts/llm-platform/templates/langfuse.yaml)). It holds the agents' prompts and their A/B tests, and their traces.
 
 ### Traces
 
@@ -67,7 +67,7 @@ Each model call's messages are recorded on its span (`OTEL_INSTRUMENTATION_GENAI
 
 ### Prompts
 
-Each agent's system prompt is the Langfuse prompt `<agent>-system-prompt`. Its `production` label is what agents use; the release catalog job only creates a prompt that does not exist yet, from [`files/prompts/<agent>.md`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/055389aef673bd2a8d1909a1e69c76b030d08a6f/infra/charts/llm-platform/files/prompts), so edits made in Langfuse are kept. On 2026-10-31 a new production version of the evidence prompt was published in Langfuse ("lead with the decline reason", v3); the next conversations used v3 without a release (3 model calls on v3 in the following 15 conversations, the rest on the variant):
+Each agent's system prompt is the Langfuse prompt `<agent>-system-prompt`. Its `production` label is what agents use; the release catalog job only creates a prompt that does not exist yet, from [`files/prompts/<agent>.md`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2607edb4aa2a2e48433aa9ebcab327e8a327fc97/infra/charts/llm-platform/files/prompts), so edits made in Langfuse are kept. On 2026-10-31 a new production version of the evidence prompt was published in Langfuse ("lead with the decline reason", v3); the next conversations used v3 without a release (3 model calls on v3 in the following 15 conversations, the rest on the variant):
 
 ![Langfuse prompt evidence-agent-system-prompt: v3 production "Edited in Langfuse", v2 variant-b and v1 seeded from Git](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/llm/images/observability-langfuse-prompt.png)
 
