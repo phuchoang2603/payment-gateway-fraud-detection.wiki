@@ -8,7 +8,7 @@ The system has three layers on one shared Kubernetes platform: the payment gatew
 
 ### Data
 
-*   **Payment events:** one lifecycle event per payment change, from the Payments ledger through outbox CDC (online) or the historical generator (offline). Contract: [payment events](historical-payments-payment-events); wire format: [`contracts/payments/v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4d5150435d487c1a0a6ce4a661052a5fe0df44d0/contracts/payments/v1).
+*   **Payment events:** one lifecycle event per payment change, from the Payments ledger through outbox CDC (online) or the historical generator (offline). Contract: [payment events](historical-payments-payment-events); wire format: [`contracts/payments/v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b1ff531c2d4ff7832ec042e0e9c6917723f3c87c/contracts/payments/v1).
 *   **Fraud labels:** simulation truth and chargebacks per attempt, available later than the attempt. Contract: [fraud labels](historical-payments-fraud-labels).
 *   **Attempt context:** customer, merchant, order, device, network and payment-method fingerprints carried on each attempt, curated into Silver attempts ([offline data](offline)).
 
@@ -119,7 +119,7 @@ Only Edge `/checkout/*` is publicly routed. Internal APIs are ClusterIP-only beh
 
 Status of each capability, grouped like the course rubric. **Done** means implemented and exercised with recorded results on the linked page; **in progress** means implementation is under review; **planned** means designed but not built. Course tools are replaced by platform equivalents where noted (Argo Workflows for Airflow, OpenMetadata for DataHub, Kubeflow Model Registry for MLflow, GitHub Actions for Jenkins).
 
-Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4d5150435d487c1a0a6ce4a661052a5fe0df44d0/openspec/changes); finished changes are archived there.
+Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b1ff531c2d4ff7832ec042e0e9c6917723f3c87c/openspec/changes); finished changes are archived there.
 
 ### Data platform
 

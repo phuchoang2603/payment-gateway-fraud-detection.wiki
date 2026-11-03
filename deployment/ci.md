@@ -6,15 +6,15 @@ GitHub Actions runs every check on pull requests and `main`. Tests and image bui
 
 | Workflow | Jobs |
 |---|---|
-| [`ci.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4d5150435d487c1a0a6ce4a661052a5fe0df44d0/.github/workflows/ci.yml) | Contract lint and generated-reference diff, Helm lint and render of every chart and values file |
-| [`go-ci.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4d5150435d487c1a0a6ce4a661052a5fe0df44d0/.github/workflows/go-ci.yml) | Per-module Go lint (golangci-lint, gofumpt), tests including Postgres integration tests through testcontainers, and mutation testing |
-| [`python-ci.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4d5150435d487c1a0a6ce4a661052a5fe0df44d0/.github/workflows/python-ci.yml) | Ruff lint and format and pytest for each Python project |
-| [`release.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4d5150435d487c1a0a6ce4a661052a5fe0df44d0/.github/workflows/release.yml) and [`build-image.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4d5150435d487c1a0a6ce4a661052a5fe0df44d0/.github/workflows/build-image.yml) | Release planning, affected image builds, and publication of the dev or prod release; see [CD](cd) |
-| [`wiki.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4d5150435d487c1a0a6ce4a661052a5fe0df44d0/.github/workflows/wiki.yml) | Publishes `docs/` to the project wiki from `main` |
+| [`ci.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b1ff531c2d4ff7832ec042e0e9c6917723f3c87c/.github/workflows/ci.yml) | Contract lint and generated-reference diff, Helm lint and render of every chart and values file |
+| [`go-ci.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b1ff531c2d4ff7832ec042e0e9c6917723f3c87c/.github/workflows/go-ci.yml) | Per-module Go lint (golangci-lint, gofumpt), tests including Postgres integration tests through testcontainers, and mutation testing |
+| [`python-ci.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b1ff531c2d4ff7832ec042e0e9c6917723f3c87c/.github/workflows/python-ci.yml) | Ruff lint and format and pytest for each Python project |
+| [`release.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b1ff531c2d4ff7832ec042e0e9c6917723f3c87c/.github/workflows/release.yml) and [`build-image.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b1ff531c2d4ff7832ec042e0e9c6917723f3c87c/.github/workflows/build-image.yml) | Release planning, affected image builds, and publication of the dev or prod release; see [CD](cd) |
+| [`wiki.yml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b1ff531c2d4ff7832ec042e0e9c6917723f3c87c/.github/workflows/wiki.yml) | Publishes `docs/` to the project wiki from `main` |
 
-Check logic lives in [`scripts/ci-checks.sh`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4d5150435d487c1a0a6ce4a661052a5fe0df44d0/scripts/ci-checks.sh) so workflow steps stay short.
+Check logic lives in [`scripts/ci-checks.sh`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b1ff531c2d4ff7832ec042e0e9c6917723f3c87c/scripts/ci-checks.sh) so workflow steps stay short.
 
-On pull requests, the Go and Python workflows test only the projects the change affects: [`scripts/ci-matrix.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4d5150435d487c1a0a6ce4a661052a5fe0df44d0/scripts/ci-matrix.py) keeps a project when the diff touches its directory, a local dependency its manifest declares (Go `replace` paths, uv workspace and path sources, pytest import paths), `contracts/`, `scripts/` or the workflows. Pushes to `main` test every project.
+On pull requests, the Go and Python workflows test only the projects the change affects: [`scripts/ci-matrix.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b1ff531c2d4ff7832ec042e0e9c6917723f3c87c/scripts/ci-matrix.py) keeps a project when the diff touches its directory, a local dependency its manifest declares (Go `replace` paths, uv workspace and path sources, pytest import paths), `contracts/`, `scripts/` or the workflows. Pushes to `main` test every project.
 
 ## Test design
 
