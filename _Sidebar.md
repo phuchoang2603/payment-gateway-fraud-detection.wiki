@@ -31,9 +31,9 @@
 
 **Deployment**
 
-*   [CI](ci)
-*   [CD](cd)
-*   [Docker images](docker)
-*   [Infrastructure](infra)
-*   [Security](security)
+*   [CI, validation and verification](ci)
+*   [Infrastructure and IaC](infra)
+*   [Docker, CD and canary deployment](cd)
 *   [Observability](deployment-observability)
+*   [Security and secrets](security)
+*   [Routing and gateway](routing)
