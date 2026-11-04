@@ -18,7 +18,7 @@ Three storage roles: immutable source files in object storage, an Iceberg lakeho
 | `artifacts/` | Kubeflow artifacts and `artifacts/langfuse/{events,media}/` |
 | `substrate/` | Agent snapshots, including `substrate/llm-agents/` |
 
-Bucket names have no meaning to application code: workloads receive `S3_ENDPOINT`, `S3_PATH_STYLE`, `AWS_REGION` and an `output` or root URL. Prod uses the S3 subset that GCS supports: endpoint `https://storage.googleapis.com`, signing region `auto`, path-style addressing and no object tagging. The platform expires no run objects, so finished runs are cleaned up by the workload that owns them. Clients compute checksums only when an operation requires them, and the generator's create-only writes send `x-goog-if-generation-match: 0` where S3 takes `If-None-Match: *`.
+Bucket names have no meaning to application code: workloads receive `S3_ENDPOINT`, `S3_PATH_STYLE`, `AWS_REGION` and an `output` or root URL. Prod uses the S3 subset that GCS supports: endpoint `https://storage.googleapis.com`, signing region `auto`, path-style addressing and no object tagging. The platform expires no run objects, so finished runs are cleaned up by the workload that owns them. The data-pipelines and rag-pipeline charts configure SDK checksum behavior through `storage.checksums.requestCalculation` and `storage.checksums.responseValidation`, independently of the endpoint URL; prod sets both to `WHEN_REQUIRED`. Clients with explicit SDK configuration compute checksums only when an operation requires them, and the generator's create-only writes send `x-goog-if-generation-match: 0` where S3 takes `If-None-Match: *`.
 
 ## Lakehouse
 
@@ -48,7 +48,7 @@ Kafka offsets are derived from the Bronze rows themselves, not from snapshot met
 
 ### Implementation references
 
-Catalog/session setup: [`spark.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/35bdd0912778594580e7bf629616a22a45d4bf48/src/data-pipeline/batch/batch/spark.py). Table properties and branch writes: [`lakehouse.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/35bdd0912778594580e7bf629616a22a45d4bf48/src/data-pipeline/batch/batch/lakehouse.py). Maintenance: [`maintenance.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/35bdd0912778594580e7bf629616a22a45d4bf48/src/data-pipeline/batch/batch/maintenance.py). Mart DDL/build: [`gold/sql/marts`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/35bdd0912778594580e7bf629616a22a45d4bf48/src/data-pipeline/batch/batch/gold/sql/marts), [`gold/marts.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/35bdd0912778594580e7bf629616a22a45d4bf48/src/data-pipeline/batch/batch/gold/marts.py). Spark merges evolving Parquet schemas and deduplicates canonical events by `event_id` before writing Silver.
+Catalog/session setup: [`spark.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/942c240a530ce35f69f8ecc7322c1421b84c1ffc/src/data-pipeline/batch/batch/spark.py). Table properties and branch writes: [`lakehouse.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/942c240a530ce35f69f8ecc7322c1421b84c1ffc/src/data-pipeline/batch/batch/lakehouse.py). Maintenance: [`maintenance.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/942c240a530ce35f69f8ecc7322c1421b84c1ffc/src/data-pipeline/batch/batch/maintenance.py). Mart DDL/build: [`gold/sql/marts`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/942c240a530ce35f69f8ecc7322c1421b84c1ffc/src/data-pipeline/batch/batch/gold/sql/marts), [`gold/marts.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/942c240a530ce35f69f8ecc7322c1421b84c1ffc/src/data-pipeline/batch/batch/gold/marts.py). Spark merges evolving Parquet schemas and deduplicates canonical events by `event_id` before writing Silver.
 
 ### Write distribution results
 
@@ -84,7 +84,7 @@ flowchart LR
 
 ### Warehouse indexing
 
-DP3 builds two native MergeTree marts in the ClickHouse `marts` database ([DDL](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/35bdd0912778594580e7bf629616a22a45d4bf48/src/data-pipeline/batch/batch/gold/sql/marts)); every structure serves a named fixed query.
+DP3 builds two native MergeTree marts in the ClickHouse `marts` database ([DDL](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/942c240a530ce35f69f8ecc7322c1421b84c1ffc/src/data-pipeline/batch/batch/gold/sql/marts)); every structure serves a named fixed query.
 
 | Structure | Choice | Query it serves |
 |---|---|---|
@@ -123,7 +123,7 @@ The on-demand `warehouse-benchmark` can additionally compare raw Iceberg and an 
 
 ### Mart dashboards
 
-Three dashboards—payments overview, merchant drill-down and fraud outcomes—query the published `marts.*` tables. They ship from [`infra/charts/data-pipelines/dashboards`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/35bdd0912778594580e7bf629616a22a45d4bf48/infra/charts/data-pipelines/dashboards) as ConfigMaps labelled `grafana_dashboard: "1"`; the platform Grafana sidecar discovers them in `data`. They are consumers of the warehouse, not OpenMetadata catalog assets.
+Three dashboards—payments overview, merchant drill-down and fraud outcomes—query the published `marts.*` tables. They ship from [`infra/charts/data-pipelines/dashboards`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/942c240a530ce35f69f8ecc7322c1421b84c1ffc/infra/charts/data-pipelines/dashboards) as ConfigMaps labelled `grafana_dashboard: "1"`; the platform Grafana sidecar discovers them in `data`. They are consumers of the warehouse, not OpenMetadata catalog assets.
 
 The `ClickHouse marts` datasource (UID `clickhouse-marts`) uses the native endpoint `clickhouse.data.svc.cluster.local:9000`, default database `marts` and read-only user `grafana`. Doppler supplies `CLICKHOUSE_GRAFANA_PASSWORD` to both the ClickHouse chart and platform Grafana through External Secrets. The platform provides the ClickHouse datasource plugin and permits Grafana traffic to port 9000. The server profile permits `max_execution_time` up to 65 seconds for the plugin's 60-second request deadline plus five seconds.
 
