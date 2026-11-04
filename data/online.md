@@ -19,7 +19,7 @@ flowchart LR
 
 *   Tokenizes synthetic cards, creates payments and submits attempts through Edge with run-scoped idempotency keys; retries reuse the same key and content.
 *   Publishes simulation-truth labels after each attempt and schedules chargebacks for successful fraud on `fraud.labels.v1`. Label availability is the actual publication time. The schedule is held in memory, so an interrupted run reports unfinished labels instead of claiming them.
-*   Configuration comes from `SIMULATOR_CONFIG`, rendered by the `live-traffic` chart.
+*   Configuration comes from `SIMULATOR_CONFIG`, rendered by the `live-traffic` chart. Job mode retries Kubernetes disruptions such as Spot preemption within its overall deadline; application failures still fail the Job.
 *   Store-and-forward lateness: `late_rate` (default 0) selects attempts held for `late_min_seconds`–`late_max_seconds` (300–600) and bounded by `max_held_attempts`. Edge accepts `simulated_client.attempted_at` only from synthetic integrations and rejects times after server time. Attempts still held at shutdown are reported as unsent.
 *   Redelivery: `redelivery.enabled` (default off) and `redelivery.rate` (0.015). Copies carry an `x-simulator-redelivery` header and are never copied again. Offsets commit after the copy is acknowledged, so a restart can add copies.
 
@@ -38,7 +38,7 @@ The simulator continues the historical entity world: it rebuilds the world from 
 
 The job reads only `attempt_started` events, keyed on the client `attempted_at`; risk decisions do not gate contributions. Per-customer and per-method attempt counts over 5 minutes, 1 hour and 24 hours, plus distinct customer devices over 24 hours, cover `[t − window, t)`. Per-window coverage stays unknown until the job has run for that window's length, and missing history is null, never zero. An attempt time after its observed availability fails the job. Long 7- and 30-day windows are computed offline by DP3, not by Flink; there is no HybridSource bootstrap.
 
-Each keyed customer/method [`Entity`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/7057a05fbec7606be4a68dba7fbb3ab2415b61d2/src/data-pipeline/streaming/fraud_streaming/model.py) expires old entries before admitting pending ones. The admission loop is:
+Each keyed customer/method [`Entity`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ed9dabb50dffe0c868e53f927c0e2182f53a50c6/src/data-pipeline/streaming/fraud_streaming/model.py) expires old entries before admitting pending ones. The admission loop is:
 
 ```python
 for window in WINDOWS:
@@ -52,7 +52,7 @@ Pending inputs enter one microsecond after their attempt time; expiry heaps avoi
 
 ### Late, too-late and duplicate trace
 
-[`job.build_updates`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/7057a05fbec7606be4a68dba7fbb3ab2415b61d2/src/data-pipeline/streaming/fraud_streaming/job.py) wires source validation → event-ID dedup → attempt-identity dedup → customer/method windows → journal, with invalid/conflicting records sent to rejects.
+[`job.build_updates`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ed9dabb50dffe0c868e53f927c0e2182f53a50c6/src/data-pipeline/streaming/fraud_streaming/job.py) wires source validation → event-ID dedup → attempt-identity dedup → customer/method windows → journal, with invalid/conflicting records sent to rejects.
 
 <a id="flink-ui"></a>
 
@@ -67,7 +67,7 @@ Consider a covered entity at 12:10 UTC, with no other attempts:
 | Attempt time 11:59 on the previous day, delivered at 12:10 | It is beyond the 24-hour retained horizon | `Packet.too_late` is true; the operator increments `too_late` and omits the contribution |
 | Existing identity with different business content | Keeping an arbitrary copy hides a conflict | The reject sink records `conflicting_duplicate` |
 
-In live mode [`Timeline`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/7057a05fbec7606be4a68dba7fbb3ab2415b61d2/src/data-pipeline/streaming/fraud_streaming/operators.py) uses processing-time timers while `Entity` applies attempt-time membership. A watermark screenshot alone therefore cannot prove live late-arrival correctness. Too-late records are counted and logged; they do not have a dedicated too-late side-output topic. The rejects topic serves invalid or conflicting records.
+In live mode [`Timeline`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ed9dabb50dffe0c868e53f927c0e2182f53a50c6/src/data-pipeline/streaming/fraud_streaming/operators.py) uses processing-time timers while `Entity` applies attempt-time membership. A watermark screenshot alone therefore cannot prove live late-arrival correctness. Too-late records are counted and logged; they do not have a dedicated too-late side-output topic. The rejects topic serves invalid or conflicting records.
 
 ### Metrics
 
@@ -80,7 +80,7 @@ In live mode [`Timeline`](https://github.com/phuchoang2603/payment-gateway-fraud
 
 ### Local correctness comparison
 
-[`fraud_streaming/benchmark.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/7057a05fbec7606be4a68dba7fbb3ab2415b61d2/src/data-pipeline/streaming/fraud_streaming/benchmark.py) replays a seeded workload with known shares through the job's own window, deduplication and horizon logic:
+[`fraud_streaming/benchmark.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ed9dabb50dffe0c868e53f927c0e2182f53a50c6/src/data-pipeline/streaming/fraud_streaming/benchmark.py) replays a seeded workload with known shares through the job's own window, deduplication and horizon logic:
 
 *   late attempts (5–15 minutes);
 *   too-late attempts (beyond 24 hours);
@@ -158,7 +158,7 @@ The counters above came from Flink's REST API (`/jobs/<id>/vertices/<id>/metrics
 
 ## Historical replay
 
-[`stream-history`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/7057a05fbec7606be4a68dba7fbb3ab2415b61d2/infra/charts/data-pipelines/templates/stream-history.yaml) plans bounded date units, seeds isolated Kafka topics from Bronze, runs Flink to `FINISHED`, writes history features, then cleans up and publishes lineage. [`history.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/7057a05fbec7606be4a68dba7fbb3ab2415b61d2/src/data-pipeline/streaming/fraud_streaming/history.py) owns planning/seeding; [`job.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/7057a05fbec7606be4a68dba7fbb3ab2415b61d2/src/data-pipeline/streaming/fraud_streaming/job.py) runs the shared operators with a logical seed clock. Historical topics and epoch `history-v19` are isolated from live `payments.events.v1` and `live-v19`; replay never overwrites live features.
+[`stream-history`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ed9dabb50dffe0c868e53f927c0e2182f53a50c6/infra/charts/data-pipelines/templates/stream-history.yaml) plans bounded date units, seeds isolated Kafka topics from Bronze, runs Flink to `FINISHED`, writes history features, then cleans up and publishes lineage. [`history.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ed9dabb50dffe0c868e53f927c0e2182f53a50c6/src/data-pipeline/streaming/fraud_streaming/history.py) owns planning/seeding; [`job.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ed9dabb50dffe0c868e53f927c0e2182f53a50c6/src/data-pipeline/streaming/fraud_streaming/job.py) runs the shared operators with a logical seed clock. Historical topics and epoch `history-v19` are isolated from live `payments.events.v1` and `live-v19`; replay never overwrites live features.
 
 Run `stream-history` with `start`/`end` only after Bronze is published. Unit size and parallelism come from `features.historyUnitDays` and `features.historyParallelism` in the environment's values. Redis stream recovery is a separate `feast-materialize stream-recovery` run over the last 24 hours 5 minutes.
 
