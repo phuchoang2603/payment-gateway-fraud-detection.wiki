@@ -4,7 +4,7 @@ Historical generation produces reproducible payment lifecycles and labels in Par
 
 ## Historical generation
 
-[`historical-full.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/src/data-pipeline/simulator/configs/historical-full.yaml) defines v19: 365 purchase-start days from 2025-10-29, seed 2603, 3M customers, 20K merchants, 3.9M payment methods and 4.2M devices. [`historical-dev.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/src/data-pipeline/simulator/configs/historical-dev.yaml) uses a smaller population with the same generator.
+[`historical-full.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0f917c96361b9b42883fd9e7582f034a771e786a/src/data-pipeline/simulator/configs/historical-full.yaml) defines v19: 365 purchase-start days from 2025-10-29, seed 2603, 3M customers, 20K merchants, 3.9M payment methods and 4.2M devices. [`historical-dev.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0f917c96361b9b42883fd9e7582f034a771e786a/src/data-pipeline/simulator/configs/historical-dev.yaml) uses a smaller population with the same generator.
 
 ### Model and sampling techniques
 
@@ -12,30 +12,22 @@ The generator builds a synthetic world first, then purchases, then valid payment
 
 | Technique | Implementation and purpose |
 |---|---|
-| Deterministic random streams | [`world.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/src/data-pipeline/simulator/simulator/world.py) derives NumPy `SeedSequence` streams from the seed, generation stage and stable day/customer/purchase keys. UUIDv5 identities and normalized HMAC fingerprints keep entities consistent. Worker count, shard assignment and reruns do not change the generated records. |
+| Deterministic random streams | [`world.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0f917c96361b9b42883fd9e7582f034a771e786a/src/data-pipeline/simulator/simulator/world.py) derives NumPy `SeedSequence` streams from the seed, generation stage and stable day/customer/purchase keys. UUIDv5 identities and normalized HMAC fingerprints keep entities consistent. Worker count, shard assignment and reruns do not change the generated records. |
 | Unequal customer activity | A mean-normalized lognormal activity factor varies each customer's Poisson purchase count around `purchases_per_customer_day: 0.17`. This creates occasional and frequent buyers rather than one uniform rate. |
-| Calendar-aware arrival times | Region/timezone, local-hour weights, weekday multipliers and month multipliers shape purchase volume and timestamps. The [calibration file](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/src/data-pipeline/simulator/simulator/us-calibration.json) records assumptions; this is an illustrative synthetic population, not a fitted production traffic model. |
+| Calendar-aware arrival times | Region/timezone, local-hour weights, weekday multipliers and month multipliers shape purchase volume and timestamps. The [calibration file](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0f917c96361b9b42883fd9e7582f034a771e786a/src/data-pipeline/simulator/simulator/us-calibration.json) records assumptions; this is an illustrative synthetic population, not a fitted production traffic model. |
 | Popularity and hot-key skew | Merchant/category selection uses truncated Zipf distributions (exponents 1.1/1.2). Half of purchases explicitly select the hot merchant; familiar/Zipf selection can select it too, giving about 56% observed share. This stresses downstream merchant aggregations. |
 | Correlated context and spend | Purchases usually reuse familiar merchants (80%) and context (95%). Category/condition prices, customer spend and lognormal amount variation determine integer minor-unit amounts; device/network rotation and foreign-IP draws introduce changes. |
 | Fraud scenarios | High-value purchases, stolen cards, account takeover and card-testing bursts alter related amount/context/attempt behavior together. Friendly fraud adds a later chargeback case. Simulation truth remains separate from the rules policy's decision. |
-| Lifecycle expansion | [`lifecycle.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/src/data-pipeline/simulator/simulator/lifecycle.py) expands each purchase into creation, attempt, risk decision and processor/result events. It models declines, retries, unknown processor outcomes and expiry; aggregate versions preserve payment order. |
+| Lifecycle expansion | [`lifecycle.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0f917c96361b9b42883fd9e7582f034a771e786a/src/data-pipeline/simulator/simulator/lifecycle.py) expands each purchase into creation, attempt, risk decision and processor/result events. It models declines, retries, unknown processor outcomes and expiry; aggregate versions preserve payment order. |
 | Deliberate data problems | Each event has a 2% chance of one republished copy with the same `event_id` and business content but `recorded_at` 1–300 seconds later. Chargebacks are reported 7–21 days after successful eligible attempts; absent chargebacks are unknown, not negative. |
 
-Configured entity-domain sizes are not observed distinct counts. Cardinality ratio means `count(DISTINCT key) / count(*)` for a named table/range, with nulls reported separately. For example:
+Observed Silver cardinality for **2026-10-16–28**: 6,816,149 attempts, 2,077,836 customers and all 20,000 merchants. Distinct-key/row ratios are **0.304840** (customer) and **0.002934** (merchant), with zero null keys. The hot merchant contributes 3,843,873 attempts (**56.39%**). These are measured counts, separate from configured population sizes.
 
-```sql
-SELECT count(*) AS attempts,
-       uniqExact(customer_id) / nullIf(count(*), 0) AS customer_cardinality_ratio,
-       uniqExact(merchant_id) / nullIf(count(*), 0) AS merchant_cardinality_ratio,
-       countIf(customer_id IS NULL) AS customer_nulls,
-       countIf(merchant_id IS NULL) AS merchant_nulls
-FROM lakehouse.`silver.attempts`
-WHERE payment_day BETWEEN '2026-09-01' AND '2026-09-30';
-```
+![Observed customer and merchant cardinality in ClickHouse](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/data/images/generator-cardinality-2026-11-03.png)
 
 ### Source schema and version change
 
-[`arrow.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/src/data-pipeline/simulator/simulator/arrow.py) defines typed Arrow schemas; [`historical.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/src/data-pipeline/simulator/simulator/historical.py) writes Zstd-compressed Parquet in customer chunks with buffered row groups. Files are organized by purchase-start day, not by label availability.
+[`arrow.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0f917c96361b9b42883fd9e7582f034a771e786a/src/data-pipeline/simulator/simulator/arrow.py) defines typed Arrow schemas; [`historical.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0f917c96361b9b42883fd9e7582f034a771e786a/src/data-pipeline/simulator/simulator/historical.py) writes Zstd-compressed Parquet in customer chunks with buffered row groups. Files are organized by purchase-start day, not by label availability.
 
 | Source output | Row grain | Schema |
 |---|---|---|
@@ -50,7 +42,7 @@ The event's `occurred_at` selects the schema version: v2 before 2026-04-30, v3 f
 | `risk_decision_recorded.assessment.assessment_id` | Field absent | Durable assessment identity |
 | `risk_decision_recorded.assessment.evidence_sha256` | Field absent | Assessment evidence digest |
 
-The generator removes these fields from both records and Arrow schemas for v2; it does not merely fill a v3-shaped file with nulls. [Generation tests](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/src/data-pipeline/simulator/tests/test_generation.py) verify physical schemas, occurrence-time cutover and equal records across worker counts, shards and interrupted runs.
+The generator removes these fields from both records and Arrow schemas for v2; it does not merely fill a v3-shaped file with nulls. [Generation tests](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0f917c96361b9b42883fd9e7582f034a771e786a/src/data-pipeline/simulator/tests/test_generation.py) verify physical schemas, occurrence-time cutover and equal records across worker counts, shards and interrupted runs.
 
 ### Publication and recorded generation
 
@@ -80,7 +72,7 @@ flowchart LR
 
 ### DP1: source deliveries → Bronze
 
-[`bronze/ingest.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/src/data-pipeline/batch/batch/bronze/ingest.py) validates manifest paths/sizes, reads all event parts with `mergeSchema=true` and conforms them by field name to the target [Bronze schema](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/src/data-pipeline/batch/batch/bronze/schema.py). Historical ingestion replaces only that dataset version and verifies written row counts per source file.
+[`bronze/ingest.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0f917c96361b9b42883fd9e7582f034a771e786a/src/data-pipeline/batch/batch/bronze/ingest.py) validates manifest paths/sizes, reads all event parts with `mergeSchema=true` and conforms them by field name to the target [Bronze schema](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0f917c96361b9b42883fd9e7582f034a771e786a/src/data-pipeline/batch/batch/bronze/schema.py). Historical ingestion replaces only that dataset version and verifies written row counts per source file.
 
 | Change at this boundary | Bronze result |
 |---|---|
@@ -98,7 +90,7 @@ Recorded AWS DP1 Spark stages show 15 completed stages, including event/label wr
 
 ### DP2: Bronze → canonical Silver
 
-[`silver/curate.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/src/data-pipeline/batch/batch/silver/curate.py) reads Bronze from `start − 1` through `end + 1`, assigns each payment to its first event's UTC day and overwrites only the requested payment days. This keeps a lifecycle crossing midnight together. Labels are rebuilt by availability day and linked against 45 days of attempts.
+[`silver/curate.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0f917c96361b9b42883fd9e7582f034a771e786a/src/data-pipeline/batch/batch/silver/curate.py) reads Bronze from `start − 1` through `end + 1`, assigns each payment to its first event's UTC day and overwrites only the requested payment days. This keeps a lifecycle crossing midnight together. Labels are rebuilt by availability day and linked against 45 days of attempts.
 
 | Silver output | Schema and grain change | Transformation |
 |---|---|---|
@@ -109,24 +101,40 @@ Recorded AWS DP1 Spark stages show 15 completed stages, including event/label wr
 
 For example, nested `attempt_started.context.snapshot.total.minor_units` becomes `silver.attempts.amount_minor` (`bigint`), customer context becomes `customer_id`, and assessment outcome/ID become `risk_outcome`/`assessment_id`. `started_at` is server event time; `attempted_at` preserves client time. Terminal events produce `outcome`/`outcome_at`; pending/unknown attempts remain unresolved rather than becoming invented declines. v2 rows retain null assessment IDs after flattening. Raw evidence digests remain in canonical events rather than becoming attempt features.
 
-**Deduplication and schema checks.** Recorded SQL over v19 Bronze established:
+**Deduplication and schema checks.** Read-only checks against published tables on 2026-11-04 use identical occurrence-date/source predicates in both zones:
 
-| Input / problem | Transformation | Verified result |
-|---|---|---|
-| 514,342,841 v2 events; 101,943,941 decisions | Read absent physical fields as typed nulls | New decision fields absent in every v2 decision |
-| 469,384,242 v3 events; 93,028,261 decisions | Preserve the added nested fields | New decision fields present in every v3 decision |
-| Identical `evt-1` deliveries | Collapse by business hash; retain earliest `recorded_at` | One canonical event |
-| Conflicting `evt-2` amounts 100/999 | Quarantine the payment rather than selecting an arbitrary copy | All three deliveries of that payment rejected |
+| Historical events, 2026-10-20 | Deliveries | Distinct event IDs | Extra deliveries |
+|---|---:|---:|---:|
+| Bronze | 2,558,103 | 2,507,498 | 50,605 (1.98% of deliveries) |
+| Silver | 2,507,498 | 2,507,498 | 0 |
 
-The last two rows are [executable fixtures](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/src/data-pipeline/batch/tests/silver/test_silver.py), not full-history duplicate counts. A [Bronze-to-Silver integration test](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/src/data-pipeline/batch/tests/bronze/test_bronze.py) additionally writes physically different v2/v3 Parquet schemas plus one redelivery: Bronze retains 11 deliveries, Silver emits 10 events and two valid attempts, and only v3 has an assessment ID. Full-source and published Silver totals cover different lifecycle boundaries, so subtracting them does not establish an exact duplicate count. SQL checks establish correctness; controlled before/after Spark UI captures remain missing.
+![Same-day Bronze and Silver deduplication result](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/data/images/spark-dedup-2026-11-04.png)
+
+Across the April 30 cutover, Bronze has 480,421 v2 / 495,868 v3 risk decisions; Silver has 471,209 / 486,120 after deduplication. In both zones, every v2 assessment ID is null and every v3 assessment ID is present. This proves the added field survives schema merging and curation without inventing values for older records.
+
+![Schema evolution across the v2/v3 cutover in Bronze and Silver](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/data/images/spark-schema-evolution-2026-11-04.png)
+
+The [Bronze-to-Silver integration test](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0f917c96361b9b42883fd9e7582f034a771e786a/src/data-pipeline/batch/tests/bronze/test_bronze.py) writes physically different v2/v3 Parquet schemas plus a redelivery: 11 Bronze deliveries become 10 canonical events and two valid attempts. [Conflict tests](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0f917c96361b9b42883fd9e7582f034a771e786a/src/data-pipeline/batch/tests/silver/test_silver.py) also verify that differing business hashes quarantine the whole payment. SQL captures show published results; they do not measure the transformations' execution time.
 
 **Scale techniques.** A narrow event-ID/hash aggregation replaces a broadcast of about 20M duplicate IDs; attempt construction uses one grouped aggregation instead of separate payload windows and joins. Range overwrites avoid full-history recomputation. `persist(MEMORY_AND_DISK)` allows lost Spot blocks to be recomputed from lineage instead of relying on local checkpoints.
 
-**Controlled skew comparison.** [`silver/benchmark.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/src/data-pipeline/batch/batch/silver/benchmark.py) compares a cached, pinned range with skew handling off, AQE skew handling on and 16-bucket salting. Both static and adaptive broadcast are disabled; salting hashes the retained `attempt_id`. Counts/checksums must agree and the AQE plan must show a real skew split. Run `dp2-benchmark start=2026-09-01 end=2026-09-30` after Silver publishes that range. Production timings remain unrecorded; AQE being enabled alone does not demonstrate an optimization.
+**Controlled skew comparison.** [`silver/benchmark.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0f917c96361b9b42883fd9e7582f034a771e786a/src/data-pipeline/batch/batch/silver/benchmark.py) ran as `dp2-rubric-split-nqvm4` on GCP on 2026-11-04, using the same cached 6,816,149 attempts from October 16–28, pinned to Silver snapshot `306587680516707839`. Two one-core executors (2 GiB heap + 1 GiB overhead each), 64 shuffle partitions, no static/adaptive broadcast; coalescing disabled and skew/advisory thresholds 1 MiB so this bounded input exercises actual splitting.
+
+| Variant | Wall time | Tasks | Result |
+|---|---:|---:|---|
+| Skew handling off | 24.68 s | 174 | Ordinary sort-merge join |
+| AQE skew handling | 20.48 s | 417 | One skewed partition, 13 splits |
+| 16-bucket salting by attempt ID | 20.29 s | 381 | Salted join |
+
+All variants produced **202,070 rows** with checksum `-2964469759385603852493`. AQE reduced wall time 17.0%, salting 17.8%, while scheduling more tasks. This is one sequential warm-cache comparison, not a repeated throughput benchmark. The earlier 16 MiB/coalescing run failed the required skew-split assertion and is excluded.
+
+![Spark SQL UI comparing baseline, AQE and salted queries](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/data/images/spark-skew-comparison-2026-11-04.png)
+
+![AQE physical plan showing one skewed partition and 13 splits](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/data/images/spark-aqe-split-2026-11-04.png)
 
 ### DP3: Silver → Gold history features
 
-[`gold/features.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/src/data-pipeline/batch/batch/gold/features.py) and [`gold/windows.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/src/data-pipeline/batch/batch/gold/windows.py) implement [`fraud-history-batch-v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/contracts/features/fraud-history-batch-v1.yaml). The grain changes from an attempt to an entity at a UTC-midnight anchor.
+[`gold/features.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0f917c96361b9b42883fd9e7582f034a771e786a/src/data-pipeline/batch/batch/gold/features.py) and [`gold/windows.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0f917c96361b9b42883fd9e7582f034a771e786a/src/data-pipeline/batch/batch/gold/windows.py) implement [`fraud-history-batch-v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0f917c96361b9b42883fd9e7582f034a771e786a/contracts/features/fraud-history-batch-v1.yaml). The grain changes from an attempt to an entity at a UTC-midnight anchor.
 
 | Gold output | Key / time fields | Derived schema |
 |---|---|---|
@@ -143,7 +151,7 @@ The 5-minute/1-hour/24-hour stream-feature tables are produced by Flink and its 
 
 ### Silver → ClickHouse marts
 
-[`gold/marts.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/src/data-pipeline/batch/batch/gold/marts.py) builds a rolling 90-day analytics window independently of Gold feature computation.
+[`gold/marts.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0f917c96361b9b42883fd9e7582f034a771e786a/src/data-pipeline/batch/batch/gold/marts.py) builds a rolling 90-day analytics window independently of Gold feature computation.
 
 | Mart | Schema change from Silver |
 |---|---|

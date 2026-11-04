@@ -1,6 +1,6 @@
 # Service conventions
 
-Edge, Payments, Fraud, Notifier, Vault simulator and Processor simulator are independent Go modules under [`src/payment-gateway`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/src/payment-gateway). Each owns its configuration, lifecycle, contracts, database access and migrations. Python handles data pipelines, Feast and model/agent workloads separately.
+Edge, Payments, Fraud, Notifier, Vault simulator and Processor simulator are independent Go modules under [`src/payment-gateway`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0f917c96361b9b42883fd9e7582f034a771e786a/src/payment-gateway). Each owns its configuration, lifecycle, contracts, database access and migrations. Python handles data pipelines, Feast and model/agent workloads separately.
 
 ## Layout and dependency direction
 
@@ -16,14 +16,14 @@ Edge, Payments, Fraud, Notifier, Vault simulator and Processor simulator are ind
 
 Transport calls application code; application code coordinates domain rules and adapter interfaces. Composition roots provide concrete adapters. Keep only layers the service uses, and never import a sibling service's `internal` packages or read its database.
 
-The [Fraud application](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/src/payment-gateway/fraud/internal/application/assessment.go) coordinates durable assessments and its [Feast adapter](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/src/payment-gateway/fraud/internal/adapters/feast/client.go) calls the feature server directly. KServe scoring remains pending.
+The [Fraud application](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0f917c96361b9b42883fd9e7582f034a771e786a/src/payment-gateway/fraud/internal/application/assessment.go) coordinates durable assessments and its [Feast adapter](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0f917c96361b9b42883fd9e7582f034a771e786a/src/payment-gateway/fraud/internal/adapters/feast/client.go) calls the feature server directly. KServe scoring remains pending.
 
 ## Contracts and persistence
 
-*   Internal business APIs use versioned protobuf services in [`contracts/`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/contracts). Public HTTP/JSON belongs at Edge; Feast and model APIs use their supported vendor protocols behind adapters.
+*   Internal business APIs use versioned protobuf services in [`contracts/`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0f917c96361b9b42883fd9e7582f034a771e786a/contracts). Public HTTP/JSON belongs at Edge; Feast and model APIs use their supported vendor protocols behind adapters.
 *   Update callers, generated bindings and tests together when changing a contract. A breaking semantic change needs an explicit compatibility/version decision.
 *   Each service owns its migrations and runtime database role. Payments commits state, ledger events and idempotency atomically; Debezium publishes committed events.
-*   Shared code in [`shared/`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/src/payment-gateway/shared) contains wire bindings, test helpers, telemetry and security primitives, not mutable domain models or cross-service repositories.
+*   Shared code in [`shared/`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0f917c96361b9b42883fd9e7582f034a771e786a/src/payment-gateway/shared) contains wire bindings, test helpers, telemetry and security primitives, not mutable domain models or cross-service repositories.
 
 ## Runtime behavior
 
@@ -35,6 +35,6 @@ Domain tests cover invariants and boundary cases; application tests cover orches
 
 ## Build and deployment
 
-The shared [Go Dockerfile](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/infra/docker/go-service.Dockerfile) builds each module with `GOWORK=off` and produces a static binary on non-root distroless. [Image definitions](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/.github/service-images.json) drive affected-image builds through the reusable [build workflow](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/.github/workflows/build-image.yml).
+The shared [Go Dockerfile](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0f917c96361b9b42883fd9e7582f034a771e786a/infra/docker/go-service.Dockerfile) builds each module with `GOWORK=off` and produces a static binary on non-root distroless. [Image definitions](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0f917c96361b9b42883fd9e7582f034a771e786a/.github/service-images.json) drive affected-image builds through the reusable [build workflow](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0f917c96361b9b42883fd9e7582f034a771e786a/.github/workflows/build-image.yml).
 
-The [gateway chart](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0ec3078d3b4a7f6b5a5068ffccb073eaa0306f95/infra/charts/payment-gateway) deploys Edge as an Argo Rollout and the other five services as Deployments, each with its own Service and service account. Nonsecret settings live in chart values; Doppler credentials reach workloads through External Secrets.
+The [gateway chart](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/0f917c96361b9b42883fd9e7582f034a771e786a/infra/charts/payment-gateway) deploys Edge as an Argo Rollout and the other five services as Deployments, each with its own Service and service account. Nonsecret settings live in chart values; Doppler credentials reach workloads through External Secrets.
