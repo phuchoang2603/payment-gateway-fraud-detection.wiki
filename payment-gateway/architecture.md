@@ -67,7 +67,7 @@ sequenceDiagram
 
 ## API and access
 
-[HTTP handlers](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c4c29a8a39f03797fb7975675efa2390c37f600b/src/payment-gateway/edge/internal/transport) implement the API; [protobuf contracts](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c4c29a8a39f03797fb7975675efa2390c37f600b/contracts/payments/v1) define internal requests and events.
+[HTTP handlers](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/7954286e85cd21b70e58e7f40fc664aa447596c7/src/payment-gateway/edge/internal/transport) implement the API; [protobuf contracts](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/7954286e85cd21b70e58e7f40fc664aa447596c7/contracts/payments/v1) define internal requests and events.
 
 | Operation | Authentication and behavior |
 |---|---|
@@ -86,10 +86,10 @@ Istio Gateway API is the platform equivalent of the rubric's NGINX ingress. The 
 
 | Setting | Configuration |
 |---|---|
-| Dev / prod hostname | `pay-gateway-dev.phuchoang.sbs` / `pay-gateway.phuchoang.sbs` in [environment values](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c4c29a8a39f03797fb7975675efa2390c37f600b/infra/charts/payment-gateway) |
-| Tunnel and ClusterIP Gateway | [`ingress.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c4c29a8a39f03797fb7975675efa2390c37f600b/infra/charts/payment-gateway/templates/ingress.yaml) |
-| `/checkout/` prefix, hostname, HTTPS forwarding header and timeouts | [`http-route.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c4c29a8a39f03797fb7975675efa2390c37f600b/infra/charts/payment-gateway/templates/http-route.yaml) |
-| Stable/canary weights | [Rollouts strategy](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c4c29a8a39f03797fb7975675efa2390c37f600b/infra/charts/payment-gateway/templates/_rollout.tpl); prod acceptance on 2026-11-03: 10/25/50% stages, then promotion |
+| Dev / prod hostname | `pay-gateway-dev.phuchoang.sbs` / `pay-gateway.phuchoang.sbs` in [environment values](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/7954286e85cd21b70e58e7f40fc664aa447596c7/infra/charts/payment-gateway) |
+| Tunnel and ClusterIP Gateway | [`ingress.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/7954286e85cd21b70e58e7f40fc664aa447596c7/infra/charts/payment-gateway/templates/ingress.yaml) |
+| `/checkout/` prefix, hostname, HTTPS forwarding header and timeouts | [`http-route.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/7954286e85cd21b70e58e7f40fc664aa447596c7/infra/charts/payment-gateway/templates/http-route.yaml) |
+| Stable/canary weights | [Rollouts strategy](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/7954286e85cd21b70e58e7f40fc664aa447596c7/infra/charts/payment-gateway/templates/_rollout.tpl); prod acceptance on 2026-11-03: 10/25/50% stages, then promotion |
 
 TLS terminates at Cloudflare; the tunnel targets the internal HTTP listener. Public `/v1/payments` has no route and returned HTTP 404 during prod acceptance. Internal callers use the stable Edge Service; service-account policies enforce strict mTLS for private service calls.
 
@@ -105,6 +105,6 @@ Notifier consumes `payments.events.v1`, deduplicates by event ID and retries sig
 
 ## Verification and limits
 
-[Prod acceptance on 2026-10-23](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c4c29a8a39f03797fb7975675efa2390c37f600b/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md) exercised tokenization, approvals/declines, timeout recovery, signed webhooks, Redis fallback and CDC outage catch-up. That record predates the GCP migration.
+[Prod acceptance on 2026-10-23](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/7954286e85cd21b70e58e7f40fc664aa447596c7/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md) exercised tokenization, approvals/declines, timeout recovery, signed webhooks, Redis fallback and CDC outage catch-up. That record predates the GCP migration.
 
 The implementation has a synthetic `Sale`/status-query contract. Real bank connectivity, ISO 8583, settlement/reconciliation, refunds, a financial journal and database sharding are outside the current implementation. Synthetic isolation does not establish PCI DSS compliance.
