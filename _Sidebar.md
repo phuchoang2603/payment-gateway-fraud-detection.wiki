@@ -16,6 +16,8 @@
 
 *   [Feature store](feature-store)
 *   [Training](training)
+*   [Pipeline](pipeline)
+*   [Drift](drift)
 *   [Serving](serving)
 *   [Background](background)
 

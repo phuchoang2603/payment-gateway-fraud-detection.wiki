@@ -8,7 +8,7 @@ The system has three layers on one shared Kubernetes platform: the payment gatew
 
 ### Data
 
-*   **Payment events:** one lifecycle event per payment change, from the Payments ledger through outbox CDC (online) or the historical generator (offline). Contract: [payment events](historical-payments-payment-events); wire format: [`contracts/payments/v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d488a5c63db182934318399a0ddd0ed5ed79d785/contracts/payments/v1).
+*   **Payment events:** one lifecycle event per payment change, from the Payments ledger through outbox CDC (online) or the historical generator (offline). Contract: [payment events](historical-payments-payment-events); wire format: [`contracts/payments/v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/53f008a7f5c34bfc500ab1bb10fd02e8e39e0427/contracts/payments/v1).
 *   **Fraud labels:** simulation truth and chargebacks per attempt, available later than the attempt. Contract: [fraud labels](historical-payments-fraud-labels).
 *   **Attempt context:** customer, merchant, order, device, network and payment-method fingerprints carried on each attempt, curated into Silver attempts ([offline data](offline)).
 
@@ -41,13 +41,13 @@ The system has three layers on one shared Kubernetes platform: the payment gatew
 | Payments | Go; sessions, attempts, versioned commands, recovery | Versioned rows, append-only ledger, idempotency, effect intents | Deployed |
 | Processor simulator | Go; simulated sales with configurable latency and lost responses | Operation results | Deployed |
 | Notifier | Go; signed, deduplicated webhooks with retries | Inbox, deliveries, retry state | Deployed |
-| Fraud | Go; validates inputs, applies the rules policy, retrieves features in shadow mode | Policy and decision metadata, assessments | Deployed |
+| Fraud | Go; validates inputs, applies the rules policy, retrieves features, scores with the model | Policy and decision metadata, assessments | Deployed |
 | Kafka, Debezium, Karapace | Outbox CDC, internal event transport, schema registry | Topics, registered schemas | Deployed |
 | Historical generator | Python; per-day synthetic history to object storage | Immutable datasets v18 (dev), v19 (prod) | Deployed |
 | Live simulator | Python; current-time gateway traffic and labels | None | Deployed, disabled |
 | Data pipelines (DP1, `dp-pipeline`) | Spark on the Spark Operator: Bronze, then Silver, Gold features and ClickHouse marts; checks and lineage in OpenMetadata | Iceberg tables, ClickHouse marts, run reports | Running on prod (v19 backfill) |
-| Flink streaming features, Feast writer and server | Python; window features to Redis and `gold.feat_stream_*`, stream history replay, materialization | Checkpoints, Feast Redis, stream tables | Deployed in dev (shadow); enabled in prod |
-| Training, KServe, drift | Kubeflow, KServe | Models | Planned |
+| Flink streaming features, Feast writer and server | Python; window features to Redis and `gold.feat_stream_*`, stream history replay, materialization | Checkpoints, Feast Redis, stream tables | Deployed in dev; enabled in prod |
+| Training and model serving | Kubeflow Pipelines, Katib, Trainer, Model Registry, Triton on the GPU ([training](training), [pipeline](pipeline), [drift](drift), [serving](serving)) | Training-set versions, registered models | Done on dev, prod runs pending; drift and A/B written, dev proof pending |
 | LLM and agent platform | vLLM on KServe, agentgateway, kagent agents on Agent Substrate, RAG pipeline and knowledge API ([LLM agents](agents)) | Feast pgvector and Iceberg knowledge chunks, Langfuse | Deployed in dev; further agents planned |
 
 ### Deployment view
@@ -107,7 +107,7 @@ flowchart TB
     CH -.->|"quality checks"| OM
     K -.-> FL
     FL -.-> FE
-    F -->|"shadow feature lookup"| FE
+    F -->|"feature lookup"| FE
     IC -->|"training data"| TR
     TR -->|"approved model"| KS
     F -.->|"planned scoring"| KS
@@ -119,7 +119,7 @@ Only Edge `/checkout/*` is publicly routed. Internal APIs are ClusterIP-only beh
 
 Status of each capability, grouped like the course rubric. **Done** means implemented and exercised with recorded results on the linked page; **in progress** means implementation is under review; **planned** means designed but not built. Course tools are replaced by platform equivalents where noted (Argo Workflows for Airflow, OpenMetadata for DataHub, Kubeflow Model Registry for MLflow, GitHub Actions for Jenkins).
 
-Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d488a5c63db182934318399a0ddd0ed5ed79d785/openspec/changes); finished changes are archived there.
+Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/53f008a7f5c34bfc500ab1bb10fd02e8e39e0427/openspec/changes); finished changes are archived there.
 
 ### Data platform
 
@@ -141,11 +141,14 @@ Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/paym
 | Area | Capability | Page | Status |
 |---|---|---|---|
 | Feature store | Streaming features to online and offline stores, incremental materialization, TTL | [Feature store](feature-store) | In progress: implemented, prod runs pending |
-| Generator | Data drift and a label table joinable with features | [Offline data](offline) | Labels done; drift planned |
-| Model | Notebook baseline from the offline store, training pipeline, distributed training | [Training](training) | Planned |
-| Versioning | Model registry and incremental data versions | [Training](training) | Planned |
-| Serving | Feature-retrieval API, KServe inference, rolling update, autoscaling, A/B traffic split | [Serving](serving) | Planned |
-| Drift | Periodic drift comparison and retraining trigger | [Training](training) | Planned |
+| Generator | Data drift and a label table joinable with features | [Offline data](offline) | Labels done; the live simulator takes drift steps, shown on dev ([drift](drift#proof-on-dev)) |
+| Model | Notebook baseline from the offline store, training pipeline, single-GPU training | [Training](training#notebook), [pipeline](pipeline#runs-on-dev) | Done on dev; prod runs pending |
+| Versioning | Model registry and incremental data versions | [Training](training#versions) | Done on dev; incremental rebuild and prod runs pending |
+| Serving | KServe inference from the registry, rollback | [Serving](serving) | Done on dev; prod runs pending |
+| Scoring | Go Fraud calling the model under a missing-feature policy | [Serving](serving) | Implemented |
+| Autoscaling | KEDA on Triton queue time, scraped metrics and a Grafana dashboard | [Serving](serving#autoscaling-and-dashboard) | Done on dev; prod runs pending |
+| A/B | Challenger model behind a waypoint route, stepwise weights gated by Argo Rollouts analysis, per-version panels | [Serving](serving#ab-experiment) | Done on dev; prod runs pending |
+| Drift | Periodic drift comparison and retraining trigger | [Drift](drift) | Done on dev; thresholds uncalibrated, prod runs pending |
 
 ### LLM and agent platform
 
