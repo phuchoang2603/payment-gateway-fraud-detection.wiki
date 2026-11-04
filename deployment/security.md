@@ -2,13 +2,13 @@
 
 ## Central secret delivery
 
-Doppler → External Secrets → Kubernetes Secret → workload `secretKeyRef`. Credentials stay in Doppler; endpoints, bucket names and other nonsecret settings stay in [chart values](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/12238ce0cab7595c7fb4e42696bc83fc45f3dc2e/infra/charts).
+Doppler → External Secrets → Kubernetes Secret → workload `secretKeyRef`. Credentials stay in Doppler; endpoints, bucket names and other nonsecret settings stay in [chart values](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/3b319f16a66b8943f916a109687541cfdb5931d1/infra/charts).
 
 | Configuration | Source |
 |---|---|
-| `gateway-doppler` store, project `payment-gateway-fraud-detection`, configs `dev` / `prd` | [SecretStore template](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/12238ce0cab7595c7fb4e42696bc83fc45f3dc2e/infra/charts/secret-store/templates/secret-store.yaml), [prod values](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/12238ce0cab7595c7fb4e42696bc83fc45f3dc2e/infra/charts/secret-store/values-prod.yaml) |
-| Database, Redis, encryption, integration and object-storage key mappings | [Gateway ExternalSecrets](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/12238ce0cab7595c7fb4e42696bc83fc45f3dc2e/infra/charts/payment-gateway/templates/external-secrets.yaml), [database secrets](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/12238ce0cab7595c7fb4e42696bc83fc45f3dc2e/infra/charts/payment-gateway/templates/database-external-secrets.yaml), [service values](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/12238ce0cab7595c7fb4e42696bc83fc45f3dc2e/infra/charts/payment-gateway/values.yaml) |
-| LLM/RAG client keys and backing-service credentials | [LLM chart](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/12238ce0cab7595c7fb4e42696bc83fc45f3dc2e/infra/charts/llm-platform), [RAG chart](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/12238ce0cab7595c7fb4e42696bc83fc45f3dc2e/infra/charts/rag-pipeline) |
+| `gateway-doppler` store, project `payment-gateway-fraud-detection`, configs `dev` / `prd` | [SecretStore template](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/3b319f16a66b8943f916a109687541cfdb5931d1/infra/charts/secret-store/templates/secret-store.yaml), [prod values](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/3b319f16a66b8943f916a109687541cfdb5931d1/infra/charts/secret-store/values-prod.yaml) |
+| Database, Redis, encryption, integration and object-storage key mappings | [Gateway ExternalSecrets](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/3b319f16a66b8943f916a109687541cfdb5931d1/infra/charts/payment-gateway/templates/external-secrets.yaml), [database secrets](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/3b319f16a66b8943f916a109687541cfdb5931d1/infra/charts/payment-gateway/templates/database-external-secrets.yaml), [service values](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/3b319f16a66b8943f916a109687541cfdb5931d1/infra/charts/payment-gateway/values.yaml) |
+| LLM/RAG client keys and backing-service credentials | [LLM chart](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/3b319f16a66b8943f916a109687541cfdb5931d1/infra/charts/llm-platform), [RAG chart](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/3b319f16a66b8943f916a109687541cfdb5931d1/infra/charts/rag-pipeline) |
 
 Bootstrap `payment-gateway/doppler-token` (`dopplerToken`) from a read-only token for the environment. The store restricts eligible namespaces. After rotation, restart affected workloads so environment variables refresh, using a new Edge Rollout revision when its environment changes.
 
@@ -20,8 +20,8 @@ On 2026-11-04, all 20 gateway ExternalSecrets reported `SecretSynced`, `Ready=Tr
 
 ## Access boundaries
 
-*   [Istio policies](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/12238ce0cab7595c7fb4e42696bc83fc45f3dc2e/infra/charts/payment-gateway/templates/mesh.yaml) enforce strict mTLS and service-account authorization. Vault admits Edge on port 8000 and processor resolution on 8001.
-*   [Network policies](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/12238ce0cab7595c7fb4e42696bc83fc45f3dc2e/infra/charts/payment-gateway/templates/network-policy.yaml) restrict pod traffic; [database policies](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/12238ce0cab7595c7fb4e42696bc83fc45f3dc2e/infra/charts/payment-gateway/templates/database-network-policy.yaml) isolate database access.
+*   [Istio policies](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/3b319f16a66b8943f916a109687541cfdb5931d1/infra/charts/payment-gateway/templates/mesh.yaml) enforce strict mTLS and service-account authorization. Vault admits Edge on port 8000 and processor resolution on 8001.
+*   [Network policies](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/3b319f16a66b8943f916a109687541cfdb5931d1/infra/charts/payment-gateway/templates/network-policy.yaml) restrict pod traffic; [database policies](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/3b319f16a66b8943f916a109687541cfdb5931d1/infra/charts/payment-gateway/templates/database-network-policy.yaml) isolate database access.
 *   Each service owns a database with separate migration/runtime roles; Payments CDC has a replication identity.
 
 Two temporary ambient-mesh pods called only Vault's gRPC health RPC on port 8000. The `edge` service account received `SERVING`; the `default` account failed. Istio's receiving proxy recorded “allow policies exist, but none allowed”, and its sending proxy recorded HTTP 401 with zero bytes exchanged. The allowed connection has both workload identities and response bytes. Both pods and their nonsecret protocol ConfigMap were removed.
@@ -39,4 +39,4 @@ Hosted checkout uses session-bound credentials; internal merchant calls use inte
 | Models, MCP tools and agents | agentgateway: per-client API keys, rate/token limits and mesh-only backend access; dev checks returned 401 without a key and 20 × 429 in a 160-request burst |
 | Grafana and other platform UIs | Platform-owned access configuration in [`talos-proxmox/apps`](https://github.com/phuchoang2603/talos-proxmox/tree/main/apps) |
 
-UI access-control screenshots and a dedicated feature-API gateway rate-limit acceptance remain missing.
+A dedicated feature-API gateway rate-limit acceptance remains missing.
