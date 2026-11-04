@@ -1,6 +1,6 @@
 # Training
 
-**Status: dev runs done.** Code: [`src/ml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/6901e2a180870f179b46ac9f86aed8eb6cf72138/src/ml); chart: [`infra/charts/ml-training`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/6901e2a180870f179b46ac9f86aed8eb6cf72138/infra/charts/ml-training). The pipeline that runs this is on [pipeline](pipeline), the retraining trigger on [drift](drift), the served model on [serving](serving).
+**Status: dev runs done.** Code: [`src/ml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/35bdd0912778594580e7bf629616a22a45d4bf48/src/ml); chart: [`infra/charts/ml-training`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/35bdd0912778594580e7bf629616a22a45d4bf48/infra/charts/ml-training). The pipeline that runs this is on [pipeline](pipeline), the retraining trigger on [drift](drift), the served model on [serving](serving).
 
 Everything measured below ran on dev (RTX 5060 Ti of `dev-server1`) against training-set snapshot `7781420152380000469`: the replayed history 2026-09-02 to 2026-10-27 at a 10% negative sample.
 
@@ -8,7 +8,7 @@ Everything measured below ran on dev (RTX 5060 Ti of `dev-server1`) against trai
 
 *   One row is one scored payment attempt. The rows, labels and request fields come from `fraud_feast.training.entity_rows`, and the features from `get_historical_features` over the `payment_risk_v1` feature service ([feature store](feature-store)). Training code computes no feature, label or entity.
 *   The target is simulation truth (`is_fraud`), treated as real for this project and available at the attempt time, so the splits need no maturity gaps. A real deployment would see delayed, partial chargebacks, and its metrics would be lower.
-*   The dataset step runs Feast in local Spark inside one pipeline pod, in 16-day chunks, four at a time, one day of entity rows per Feast call, merged into the table in one commit. It keeps every positive and the negatives whose stable hash bucket of the attempt key is below 100 of 1000, stores the bucket on the row, and weights negatives by the inverse rate.
+*   The dataset step runs Feast in local Spark inside one pipeline pod, in 4-day chunks on prod and 16-day chunks on dev, at most four at a time on prod and one on dev, one day of entity rows per Feast call, merged into the table in one commit. Prod staging and assembly use a 6 GiB JVM heap inside a 10 GB pod to fit the 16 GiB Spot workers and leave room for Python and Arrow. It keeps every positive and the negatives whose stable hash bucket of the attempt key is below 100 of 1000, stores the bucket on the row, and weights negatives by the inverse rate.
 *   Output is one Iceberg v2 merge-on-read table, `lake.ml.payment_risk_v1_examples`. Each run is one `MERGE` that stores only inserted and deleted rows, so every version is readable by its snapshot ID. The snapshot records the snapshot IDs of `label_attempt`, `silver.attempts`, `silver.payment_events`, the daily tables and the stream tables, the window, the cutoff, the sampling rate, the feature service and its ordered feature list. A build fails if any of those tables moved while it ran, or if the stream history does not cover the window.
 *   Class imbalance makes accuracy alone unsuitable; report precision, recall and PR-AUC.
 
@@ -24,7 +24,7 @@ These are the windows for a first run on a full replay. A later run rolls them: 
 
 ## Notebook
 
-[`payment_risk_exploration.ipynb`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/6901e2a180870f179b46ac9f86aed8eb6cf72138/src/ml/notebooks/payment_risk_exploration.ipynb) is committed without outputs. It was executed top to bottom with `jupyter nbconvert --execute` in a one-off Job, because the Notebook server avoids GPU nodes while its volume sits on one, and the figures below are that execution's outputs, saved as PNG. Its fits and scores run in GPU TrainJobs (`steps.fit_on_gpu`, `steps.gate`, `steps.experiments`) while Triton holds the same GPU. Environment overrides: `NOTEBOOK_END_DAY`, `NOTEBOOK_TRAIN_DAYS`, `NOTEBOOK_VALIDATION_DAYS`, `NOTEBOOK_TEST_DAYS`, `NOTEBOOK_COMPARE_RATE`, `NOTEBOOK_ABLATION_RATE`, `NOTEBOOK_FOLDS` and `NOTEBOOK_SNAPSHOT`; an unset snapshot builds a new dataset version.
+[`payment_risk_exploration.ipynb`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/35bdd0912778594580e7bf629616a22a45d4bf48/src/ml/notebooks/payment_risk_exploration.ipynb) is committed without outputs. It was executed top to bottom with `jupyter nbconvert --execute` in a one-off Job, because the Notebook server avoids GPU nodes while its volume sits on one, and the figures below are that execution's outputs, saved as PNG. Its fits and scores run in GPU TrainJobs (`steps.fit_on_gpu`, `steps.gate`, `steps.experiments`) while Triton holds the same GPU. Environment overrides: `NOTEBOOK_END_DAY`, `NOTEBOOK_TRAIN_DAYS`, `NOTEBOOK_VALIDATION_DAYS`, `NOTEBOOK_TEST_DAYS`, `NOTEBOOK_COMPARE_RATE`, `NOTEBOOK_ABLATION_RATE`, `NOTEBOOK_FOLDS` and `NOTEBOOK_SNAPSHOT`; an unset snapshot builds a new dataset version.
 
 **Split.** Training 2026-09-04..2026-10-09, validation 2026-10-10..2026-10-18, test 2026-10-19..2026-10-27 (36, 9 and 9 days from `windows.rolling`, cutoff 2026-10-28).
 
@@ -93,7 +93,7 @@ Every version records its data version: the training-set snapshot (`778142015238
 
 ## Code
 
-The five key classes, each with its own tests in [`src/ml/tests`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/6901e2a180870f179b46ac9f86aed8eb6cf72138/src/ml/tests):
+The five key classes, each with its own tests in [`src/ml/tests`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/35bdd0912778594580e7bf629616a22a45d4bf48/src/ml/tests):
 
 | Class | Module | Role |
 |---|---|---|
