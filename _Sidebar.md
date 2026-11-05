@@ -12,7 +12,7 @@
 *   [Storage](storage)
 *   [Orchestration and governance](orchestration-governance)
 *   [Novel 1: write–audit–publish](novel-1-write-audit-publish)
-*   [Novel 2: point-in-time data](novel-2-point-in-time-data)
+*   [Novel 2: historical replay](novel-2-historical-replay)
 
 **ML**
 
