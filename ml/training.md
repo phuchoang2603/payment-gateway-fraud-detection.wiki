@@ -1,6 +1,6 @@
 # Training
 
-**Status: dev runs done.** Code: [`src/ml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/864038f0f62de79a2c845c52ecabb4fe8f660c8b/src/ml); chart: [`infra/charts/ml-training`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/864038f0f62de79a2c845c52ecabb4fe8f660c8b/infra/charts/ml-training). The pipeline that runs this is on [pipeline](pipeline), the retraining trigger on [drift](drift), the served model on [serving](serving).
+**Status: dev runs done.** Code: [`src/ml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c20b313f1095acb2fab2245208fb0c794bb27856/src/ml); chart: [`infra/charts/ml-training`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c20b313f1095acb2fab2245208fb0c794bb27856/infra/charts/ml-training). The pipeline that runs this is on [pipeline](pipeline), the retraining trigger on [drift](drift), the served model on [serving](serving).
 
 Everything measured below ran on dev (RTX 5060 Ti of `dev-server1`) against training-set snapshot `7781420152380000469`: the replayed history 2026-09-02 to 2026-10-27 at a 10% negative sample.
 
@@ -24,7 +24,7 @@ These are the windows for a first run on a full replay. A later run rolls them: 
 
 ## Notebook
 
-[`payment_risk_exploration.ipynb`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/864038f0f62de79a2c845c52ecabb4fe8f660c8b/src/ml/notebooks/payment_risk_exploration.ipynb) is committed without outputs. It was executed top to bottom with `jupyter nbconvert --execute` in a one-off Job, because the Notebook server avoids GPU nodes while its volume sits on one, and the figures below are that execution's outputs, saved as PNG. Its fits and scores run in GPU TrainJobs (`steps.fit_on_gpu`, `steps.gate`, `steps.experiments`) while Triton holds the same GPU. Environment overrides: `NOTEBOOK_END_DAY`, `NOTEBOOK_TRAIN_DAYS`, `NOTEBOOK_VALIDATION_DAYS`, `NOTEBOOK_TEST_DAYS`, `NOTEBOOK_COMPARE_RATE`, `NOTEBOOK_ABLATION_RATE`, `NOTEBOOK_FOLDS` and `NOTEBOOK_SNAPSHOT`; an unset snapshot builds a new dataset version.
+[`payment_risk_exploration.ipynb`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c20b313f1095acb2fab2245208fb0c794bb27856/src/ml/notebooks/payment_risk_exploration.ipynb) is committed without outputs. It was executed top to bottom with `jupyter nbconvert --execute` in a one-off Job, because the Notebook server avoids GPU nodes while its volume sits on one, and the figures below are that execution's outputs, saved as PNG. Its fits and scores run in GPU TrainJobs (`steps.fit_on_gpu`, `steps.gate`, `steps.experiments`) while Triton holds the same GPU. Environment overrides: `NOTEBOOK_END_DAY`, `NOTEBOOK_TRAIN_DAYS`, `NOTEBOOK_VALIDATION_DAYS`, `NOTEBOOK_TEST_DAYS`, `NOTEBOOK_COMPARE_RATE`, `NOTEBOOK_ABLATION_RATE`, `NOTEBOOK_FOLDS` and `NOTEBOOK_SNAPSHOT`; an unset snapshot builds a new dataset version.
 
 **Split.** Training 2026-09-04..2026-10-09, validation 2026-10-10..2026-10-18, test 2026-10-19..2026-10-27 (36, 9 and 9 days from `windows.rolling`, cutoff 2026-10-28).
 
@@ -93,7 +93,7 @@ Every version records its data version: the training-set snapshot (`778142015238
 
 ## Code
 
-The five key classes, each with its own tests in [`src/ml/tests`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/864038f0f62de79a2c845c52ecabb4fe8f660c8b/src/ml/tests):
+The five key classes, each with its own tests in [`src/ml/tests`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c20b313f1095acb2fab2245208fb0c794bb27856/src/ml/tests):
 
 | Class | Module | Role |
 |---|---|---|
