@@ -4,7 +4,7 @@ The platform owns VictoriaMetrics, VictoriaLogs, VictoriaTraces and Grafana. App
 
 ## Collection and signals
 
-Six Go services export metrics and traces through [`shared/observe`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/61e07a21489f826c5361d324b9359ace148c4c9c/src/payment-gateway/shared/observe) over OTLP/HTTP. JSON stdout logs carry active `trace_id`/`span_id` fields for correlation. [Chart telemetry values](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/61e07a21489f826c5361d324b9359ace148c4c9c/infra/charts/payment-gateway/values.yaml) configure the shared agents, export intervals and sampling; the binaries default to disabled.
+Six Go services export metrics and traces through [`shared/observe`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/864038f0f62de79a2c845c52ecabb4fe8f660c8b/src/payment-gateway/shared/observe) over OTLP/HTTP. JSON stdout logs carry active `trace_id`/`span_id` fields for correlation. [Chart telemetry values](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/864038f0f62de79a2c845c52ecabb4fe8f660c8b/infra/charts/payment-gateway/values.yaml) configure the shared agents, export intervals and sampling; the binaries default to disabled.
 
 | Signal | What it measures |
 |---|---|
@@ -14,7 +14,7 @@ Six Go services export metrics and traces through [`shared/observe`](https://git
 | Kafka / Flink | Broker replication, consumer lag, running jobs and checkpoint failures through native exporters |
 | Workflow / Spark / Rollout | Shared controller signals and pod state; no executor-level Spark instrumentation |
 
-Fraud's [Feast adapter](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/61e07a21489f826c5361d324b9359ace148c4c9c/src/payment-gateway/fraud/internal/adapters/feast/client.go) retrieves features; Triton calls record `fraud.model.calls`, `fraud.model.status` and `fraud.model.enforced`, with the model version and score attached to the assessment.
+Fraud's [Feast adapter](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/864038f0f62de79a2c845c52ecabb4fe8f660c8b/src/payment-gateway/fraud/internal/adapters/feast/client.go) retrieves features; Triton calls record `fraud.model.calls`, `fraud.model.status` and `fraud.model.enforced`, with the model version and score attached to the assessment.
 
 Trace context crosses gRPC and the Debezium event header into notifier retries. Bounded export queues/timeouts keep payment readiness and processing independent of telemetry availability. Spans exclude bodies, query strings, token-bearing paths and sensitive headers; metric labels exclude payment/customer/event IDs.
 
@@ -28,7 +28,7 @@ Filtering VictoriaLogs by that exact trace ID returns two request log entries. T
 
 ## Dashboards and alerts
 
-[Gateway dashboards](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/61e07a21489f826c5361d324b9359ace148c4c9c/infra/charts/payment-gateway/dashboards) and [monitoring rules](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/61e07a21489f826c5361d324b9359ace148c4c9c/infra/charts/payment-gateway/templates/monitoring.yaml) cover service operations and canary health. [Data dashboards](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/61e07a21489f826c5361d324b9359ace148c4c9c/infra/charts/data-pipelines/dashboards) cover Kafka/Flink and job state. Grafana discovers their labelled ConfigMaps; VMAgent/VMAlert select application namespaces.
+[Gateway dashboards](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/864038f0f62de79a2c845c52ecabb4fe8f660c8b/infra/charts/payment-gateway/dashboards) and [monitoring rules](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/864038f0f62de79a2c845c52ecabb4fe8f660c8b/infra/charts/payment-gateway/templates/monitoring.yaml) cover service operations and canary health. [Data dashboards](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/864038f0f62de79a2c845c52ecabb4fe8f660c8b/infra/charts/data-pipelines/dashboards) cover Kafka/Flink and job state. Grafana discovers their labelled ConfigMaps; VMAgent/VMAlert select application namespaces.
 
 The gateway dashboard captures the fault spike and healthy retry over 16:45–18:20 UTC on 2026-11-03. Repeated `edge` legends represent separate series; candidate `787688ff9d` was rejected at 7.2% errors, then passed all three canary stages on retry.
 
