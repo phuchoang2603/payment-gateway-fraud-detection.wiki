@@ -67,7 +67,7 @@ sequenceDiagram
 
 ## API and access
 
-[HTTP handlers](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c4c607cbcb64ffecf0cb020528faa0c0a87d82a4/src/payment-gateway/edge/internal/transport) implement the API; [protobuf contracts](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c4c607cbcb64ffecf0cb020528faa0c0a87d82a4/contracts/payments/v1) define internal requests and events.
+[HTTP handlers](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/66817b812172a3ea101deb1898749fce01230161/src/payment-gateway/edge/internal/transport) implement the API; [protobuf contracts](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/66817b812172a3ea101deb1898749fce01230161/contracts/payments/v1) define internal requests and events.
 
 | Operation | Authentication and behavior |
 |---|---|
@@ -94,6 +94,6 @@ Notifier consumes `payments.events.v1`, deduplicates by event ID and retries sig
 
 ## Verification and limits
 
-[Prod acceptance on 2026-10-23](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c4c607cbcb64ffecf0cb020528faa0c0a87d82a4/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md) exercised tokenization, approvals/declines, timeout recovery, signed webhooks, Redis fallback and CDC outage catch-up. That record predates the GCP migration.
+[Prod acceptance on 2026-10-23](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/66817b812172a3ea101deb1898749fce01230161/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md) exercised tokenization, approvals/declines, timeout recovery, signed webhooks, Redis fallback and CDC outage catch-up. That record predates the GCP migration.
 
 The implementation has a synthetic `Sale`/status-query contract. Real bank connectivity, ISO 8583, settlement/reconciliation, refunds, a financial journal and database sharding are outside the current implementation. Synthetic isolation does not establish PCI DSS compliance.
