@@ -11,6 +11,8 @@
 *   [Online data](online)
 *   [Storage](storage)
 *   [Orchestration and governance](orchestration-governance)
+*   [Novel 1: write–audit–publish](novel-1-write-audit-publish)
+*   [Novel 2: point-in-time data](novel-2-point-in-time-data)
 
 **ML**
 
@@ -37,3 +39,4 @@
 *   [Docker, CD and canary deployment](cd)
 *   [Observability](deployment-observability)
 *   [Security and secrets](security)
+*   [Domains, HTTPS, gateways and mesh](networking)

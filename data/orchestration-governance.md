@@ -4,7 +4,7 @@ Argo Workflows orchestrates the finite data pipelines; OpenMetadata is the catal
 
 ## Workflows
 
-All templates live in the [`data-pipelines` chart](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ef29d9195664c96f20958f80cb3a1a0855b50b92/infra/charts/data-pipelines) in the `data` namespace.
+All templates live in the [`data-pipelines` chart](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/da653db00e741679c9a9c6d384e79bb9af7435e2/infra/charts/data-pipelines) in the `data` namespace.
 
 | Workflow | Stages | Status |
 |---|---|---|
@@ -19,33 +19,11 @@ All templates live in the [`data-pipelines` chart](https://github.com/phuchoang2
 
 Seed and materialization scratch pods and PVCs carry a scratch label. Argo deletes these pods five minutes after completion, including failed retry attempts, so their generic ephemeral PVCs can be reclaimed.
 
-Every writer publishes its audit branch to `main` only after all native tests pass. Failed runs keep their branches until nightly maintenance drops branches older than seven days; the exit handler records pipeline status in OpenMetadata. Bronze holds `dp1-bronze-writer`; the `dp-pipeline` template holds `dp-writer`, so the daily run, each backfill month and maintenance serialize. Checks retry execution errors, not failed data rules. The diagram shows Silver and Gold; the marts audit staging tables instead of a branch.
-
-```mermaid
-sequenceDiagram
-    participant W as Spark writer
-    participant I as Iceberg audit branch
-    participant C as Checks
-    participant CH as ClickHouse
-    participant OM as OpenMetadata
-    participant M as main
-    W->>I: overwrite the run's days, record range and input snapshots
-    C->>CH: contract rules on the audited snapshot, scoped to the range
-    CH-->>C: violation count per rule
-    C->>OM: native test results
-    alt every rule returns 0
-        C->>M: fast-forward main to the audited snapshot
-    else a rule fails
-        C--xM: main unchanged, branch kept for seven days
-    end
-    Note over OM: exit handler publishes run status and lineage
-```
+Batch lakehouse publication uses [write–audit–publish](novel-1-write-audit-publish): candidate snapshots pass native checks before catalog publication. That note owns the release protocol, conflict handling and atomicity limits; ClickHouse marts use their own staging publication. Bronze holds `dp1-bronze-writer`; `dp-pipeline` holds `dp-writer`, serializing competing pipeline runs and maintenance. Checks retry execution errors, not failed data rules.
 
 A platform admission policy rejects deleting or terminating an active workflow in `data`; stop runs with `shutdown: Stop`.
 
-GCP backfill `dp-backfill-v19-gcp-oct-b-6wrsz` passed all 15 tasks for October 16–28, 2026: Silver → parallel Gold/marts, with checks before each publication.
-
-![GCP backfill: checks before publication, Gold and marts in parallel](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/data/images/argo-gcp-backfill-2026-11-03.png)
+The recorded GCP backfill and its checks-before-publish capture are in [Novel 1](novel-1-write-audit-publish#evidence-and-limits). The second data design note covers [point-in-time correctness](novel-2-point-in-time-data) across customer versions, feature availability and labels.
 
 ### Spark sizing and placement
 
@@ -63,17 +41,17 @@ The spot pool is capped at 12 nodes / 48 vCPU / 192 GiB. Its only machine type i
 
 ## Data products and contracts
 
-Each data product lives in one folder under [`contracts/data-products/`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ef29d9195664c96f20958f80cb3a1a0855b50b92/contracts/data-products): an [ODPS](https://github.com/bitol-io/open-data-product-standard) descriptor `product.odps.yaml` and one [ODCS](https://github.com/bitol-io/open-data-contract-standard) contract per output port. Contracts are the authoritative schema, field meanings and quality rules; product, contract and dataset versions are independent.
+Each data product lives in one folder under [`contracts/data-products/`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/da653db00e741679c9a9c6d384e79bb9af7435e2/contracts/data-products): an [ODPS](https://github.com/bitol-io/open-data-product-standard) descriptor `product.odps.yaml` and one [ODCS](https://github.com/bitol-io/open-data-contract-standard) contract per output port. Contracts are the authoritative schema, field meanings and quality rules; product, contract and dataset versions are independent.
 
 | Product | Ports | Reference |
 |---|---|---|
-| `historical-payments` | `payment-events`, `fraud-labels` | [payment events](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ef29d9195664c96f20958f80cb3a1a0855b50b92/contracts/data-products/historical-payments/payment-events.odcs.yaml), [fraud labels](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ef29d9195664c96f20958f80cb3a1a0855b50b92/contracts/data-products/historical-payments/fraud-labels.odcs.yaml) |
-| `bronze-payments` | `payment-events`, `fraud-labels`, `rejected-records` | [payment events](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ef29d9195664c96f20958f80cb3a1a0855b50b92/contracts/data-products/bronze-payments/payment-events.odcs.yaml), [fraud labels](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ef29d9195664c96f20958f80cb3a1a0855b50b92/contracts/data-products/bronze-payments/fraud-labels.odcs.yaml), [rejected records](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ef29d9195664c96f20958f80cb3a1a0855b50b92/contracts/data-products/bronze-payments/rejected-records.odcs.yaml) |
-| `silver-payments` | `payment-events`, `attempts`, `labels`, `rejected-events` | [payment events](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ef29d9195664c96f20958f80cb3a1a0855b50b92/contracts/data-products/silver-payments/payment-events.odcs.yaml), [attempts](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ef29d9195664c96f20958f80cb3a1a0855b50b92/contracts/data-products/silver-payments/attempts.odcs.yaml), [labels](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ef29d9195664c96f20958f80cb3a1a0855b50b92/contracts/data-products/silver-payments/labels.odcs.yaml), [rejected events](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ef29d9195664c96f20958f80cb3a1a0855b50b92/contracts/data-products/silver-payments/rejected-events.odcs.yaml) |
-| `gold-features` | `dim-customer`, `feat-customer-daily`, `feat-payment-method-daily`, `label-attempt` | [customer dimension](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ef29d9195664c96f20958f80cb3a1a0855b50b92/contracts/data-products/gold-features/dim-customer.odcs.yaml), [customer features](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ef29d9195664c96f20958f80cb3a1a0855b50b92/contracts/data-products/gold-features/feat-customer-daily.odcs.yaml), [payment-method features](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ef29d9195664c96f20958f80cb3a1a0855b50b92/contracts/data-products/gold-features/feat-payment-method-daily.odcs.yaml), [attempt labels](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ef29d9195664c96f20958f80cb3a1a0855b50b92/contracts/data-products/gold-features/label-attempt.odcs.yaml) |
-| `payment-marts` | `fact-payment-attempt`, `fact-merchant-day`, `build-info` | [attempt fact](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ef29d9195664c96f20958f80cb3a1a0855b50b92/contracts/data-products/payment-marts/fact-payment-attempt.odcs.yaml), [merchant day](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ef29d9195664c96f20958f80cb3a1a0855b50b92/contracts/data-products/payment-marts/fact-merchant-day.odcs.yaml), [build info](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ef29d9195664c96f20958f80cb3a1a0855b50b92/contracts/data-products/payment-marts/build-info.odcs.yaml) |
+| `historical-payments` | `payment-events`, `fraud-labels` | [payment events](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/da653db00e741679c9a9c6d384e79bb9af7435e2/contracts/data-products/historical-payments/payment-events.odcs.yaml), [fraud labels](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/da653db00e741679c9a9c6d384e79bb9af7435e2/contracts/data-products/historical-payments/fraud-labels.odcs.yaml) |
+| `bronze-payments` | `payment-events`, `fraud-labels`, `rejected-records` | [payment events](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/da653db00e741679c9a9c6d384e79bb9af7435e2/contracts/data-products/bronze-payments/payment-events.odcs.yaml), [fraud labels](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/da653db00e741679c9a9c6d384e79bb9af7435e2/contracts/data-products/bronze-payments/fraud-labels.odcs.yaml), [rejected records](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/da653db00e741679c9a9c6d384e79bb9af7435e2/contracts/data-products/bronze-payments/rejected-records.odcs.yaml) |
+| `silver-payments` | `payment-events`, `attempts`, `labels`, `rejected-events` | [payment events](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/da653db00e741679c9a9c6d384e79bb9af7435e2/contracts/data-products/silver-payments/payment-events.odcs.yaml), [attempts](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/da653db00e741679c9a9c6d384e79bb9af7435e2/contracts/data-products/silver-payments/attempts.odcs.yaml), [labels](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/da653db00e741679c9a9c6d384e79bb9af7435e2/contracts/data-products/silver-payments/labels.odcs.yaml), [rejected events](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/da653db00e741679c9a9c6d384e79bb9af7435e2/contracts/data-products/silver-payments/rejected-events.odcs.yaml) |
+| `gold-features` | `dim-customer`, `feat-customer-daily`, `feat-payment-method-daily`, `label-attempt` | [customer dimension](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/da653db00e741679c9a9c6d384e79bb9af7435e2/contracts/data-products/gold-features/dim-customer.odcs.yaml), [customer features](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/da653db00e741679c9a9c6d384e79bb9af7435e2/contracts/data-products/gold-features/feat-customer-daily.odcs.yaml), [payment-method features](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/da653db00e741679c9a9c6d384e79bb9af7435e2/contracts/data-products/gold-features/feat-payment-method-daily.odcs.yaml), [attempt labels](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/da653db00e741679c9a9c6d384e79bb9af7435e2/contracts/data-products/gold-features/label-attempt.odcs.yaml) |
+| `payment-marts` | `fact-payment-attempt`, `fact-merchant-day`, `build-info` | [attempt fact](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/da653db00e741679c9a9c6d384e79bb9af7435e2/contracts/data-products/payment-marts/fact-payment-attempt.odcs.yaml), [merchant day](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/da653db00e741679c9a9c6d384e79bb9af7435e2/contracts/data-products/payment-marts/fact-merchant-day.odcs.yaml), [build info](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/da653db00e741679c9a9c6d384e79bb9af7435e2/contracts/data-products/payment-marts/build-info.odcs.yaml) |
 
-Each contract has a generated reference under [`products/<product>/`](products). CI lints every descriptor and contract with the pinned native tools and diffs each reference against a fresh export (`bash scripts/ci-checks.sh contracts`). Regenerate a reference with the export command in [`scripts/ci-checks.sh`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ef29d9195664c96f20958f80cb3a1a0855b50b92/scripts/ci-checks.sh) after changing a contract.
+Each contract has a generated reference under [`products/<product>/`](products). CI lints every descriptor and contract with the pinned native tools and diffs each reference against a fresh export (`bash scripts/ci-checks.sh contracts`). Regenerate a reference with the export command in [`scripts/ci-checks.sh`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/da653db00e741679c9a9c6d384e79bb9af7435e2/scripts/ci-checks.sh) after changing a contract.
 
 Historical source contracts describe schema and meaning only. Bronze, Silver, gold and marts contracts carry executable ClickHouse SQL quality rules, each returning a violation count that must be zero, which the checks stage runs as native OpenMetadata test cases. Each rule's table comes from its contract's server database: lakehouse rules run against the audited Iceberg snapshot, and marts rules against the build's `__staging` tables while their results attach to the live tables.
 
@@ -97,7 +75,7 @@ Pipelines publish lineage (historical source and Kafka topics → Bronze → Sil
 
 ### RAG knowledge workflow and AI assets
 
-The RAG pipeline's `rag-knowledge` workflow also runs in `data`, from the [`rag-pipeline` chart](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/ef29d9195664c96f20958f80cb3a1a0855b50b92/infra/charts/rag-pipeline). It is governed the same way: the knowledge-base contract's checks run through the shared checks image, and its exit handler publishes the run status and the lineage from the corpus container to `knowledge.chunks`.
+The RAG pipeline's `rag-knowledge` workflow also runs in `data`, from the [`rag-pipeline` chart](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/da653db00e741679c9a9c6d384e79bb9af7435e2/infra/charts/rag-pipeline). It is governed the same way: the knowledge-base contract's checks run through the shared checks image, and its exit handler publishes the run status and the lineage from the corpus container to `knowledge.chunks`.
 
 ## Schema registry
 
