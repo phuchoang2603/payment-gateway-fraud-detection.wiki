@@ -8,7 +8,7 @@ The system has three layers on one shared Kubernetes platform: the payment gatew
 
 ### Data
 
-*   **Payment events:** one lifecycle event per payment change, from the Payments ledger through outbox CDC (online) or the historical generator (offline). Contract: [payment events](historical-payments-payment-events); wire format: [`contracts/payments/v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/66817b812172a3ea101deb1898749fce01230161/contracts/payments/v1).
+*   **Payment events:** one lifecycle event per payment change, from the Payments ledger through outbox CDC (online) or the historical generator (offline). Contract: [payment events](historical-payments-payment-events); wire format: [`contracts/payments/v1`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e19efae7d72223c25ba415aeca71a5b32ad6aa7a/contracts/payments/v1).
 *   **Fraud labels:** simulation truth and chargebacks per attempt, available later than the attempt. Contract: [fraud labels](historical-payments-fraud-labels).
 *   **Attempt context:** customer, merchant, order, device, network and payment-method fingerprints carried on each attempt, curated into Silver attempts ([offline data](offline)).
 
@@ -119,7 +119,7 @@ Only Edge `/checkout/*` is publicly routed. Internal APIs are ClusterIP-only beh
 
 Status of each capability, grouped like the course rubric. **Done** means implemented and exercised with recorded results on the linked page; **in progress** means implementation is under review; **planned** means designed but not built. Course tools are replaced by platform equivalents where noted (Argo Workflows for Airflow, OpenMetadata for DataHub, Kubeflow Model Registry for MLflow, GitHub Actions for Jenkins).
 
-Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/66817b812172a3ea101deb1898749fce01230161/openspec/changes); finished changes are archived there.
+Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e19efae7d72223c25ba415aeca71a5b32ad6aa7a/openspec/changes); finished changes are archived there.
 
 ### Data platform
 
@@ -127,12 +127,12 @@ Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/paym
 |---|---|---|---|
 | Engineering fundamentals | Multi-stage Docker images and size comparison | [Docker images](cd#docker-images) | Done; Spark image 5.07 → 3.06 GB, streaming −25% compressed |
 | Offline generator | Skew, schema evolution, duplicates; ≥ 100 GB stored for Bronze ingestion | [Offline data](offline) | Done (v19: 133.5 GB) |
-| Online generator | Late arrivals and streaming duplicates | [Online data](online) | Done; see [evidence](online#dev-validation) |
+| Online generator | Late arrivals and streaming duplicates | [Online data](online) | Done; see [evidence](online#late-too-late-and-duplicate-trace) |
 | Spark jobs | Baseline, skew, schema evolution, duplicates, integrated into pipelines | [Offline data](offline) | Done: AWS v19 run; skew timings, deduplication and schema-evolution comparisons on GCP, 2026-11-04 |
 | Flink jobs | Baseline, late arrivals, duplicates, windows, dead-letter topic; output ends at the feature journal topic | [Online data](online) | Done: local correctness, dev recovery, and a runtime check with a too-late input, a duplicate and late attempts |
 | Storage | Lakehouse compaction, partitioning, Z-order; ClickHouse warehouse indexing (`ORDER BY`, skip indexes) | [Storage](storage) | Done on v19: partitioning, write order, mart codecs and `EXPLAIN`; a Z-order run showed no file skipping at one file per day |
 | Orchestration | DP1 (raw → Bronze), then `dp-pipeline`: Silver, then Gold and the marts side by side, each layer with ingest, validate and publish stages; unchanged stages skipped | [Orchestration and governance](orchestration-governance) | Recorded AWS backfill 2025-10-29 to 2026-10-28 completed |
-| Data design notes | Audited multi-table lakehouse publication; shared live/historical feature engine and recoverable replay | [Novel 1](novel-1-write-audit-publish), [Novel 2](novel-2-historical-replay) | Implemented with linked code and recorded evidence; evaluation gaps stated |
+| Data design notes | Audited multi-table lakehouse publication; shared live/historical feature engine and recoverable replay | [Novel 1](novel-1-write-audit-publish), [Novel 2](novel-2-historical-replay) | Shared operators, isolated replay and catalog publication |
 | Incremental curation | Silver and Gold take a day range and overwrite only those days, so the daily run and a backfill are the same job; CI checks daily runs against one backfill for both | [Offline data](offline) | Verified in recorded AWS monthly backfill |
 | Governance | Lineage and validation for DP1–DP3 in the catalog | [Orchestration and governance](orchestration-governance) | Recorded AWS: source-to-marts lineage, 58 passing tests |
 | Schemas | SCD2 dimensions, `feat_` tables with `event_timestamp`/`created`, naming conventions, relationships | [Storage](storage#schemas-and-naming) | Done |
@@ -142,8 +142,8 @@ Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/paym
 | Area | Capability | Page | Status |
 |---|---|---|---|
 | Feature store | Streaming features to online and offline stores, incremental materialization, TTL | [Feature store](feature-store) | Done: prod materialize pipeline, stream writers, TTL and live Flink job recorded |
-| Generator | Data drift and a label table joinable with features | [Offline data](offline) | Labels done; the live simulator takes drift steps, shown on dev ([drift](drift#proof-on-dev)) |
-| Model | Notebook baseline from the offline store, training pipeline, single-GPU training | [Training](training#notebook), [pipeline](pipeline#runs-on-dev) | Done on dev |
+| Generator | Data drift and a label table joinable with features | [Offline data](offline) | Labels done; the live simulator takes drift steps, shown on dev ([drift](drift#signal)) |
+| Model | Notebook baseline from the offline store, training pipeline, single-GPU training | [Training](training#notebook), [pipeline](pipeline#training-pipeline) | Done on dev |
 | Versioning | Model registry and incremental data versions | [Training](training#versions) | Done on dev; incremental rebuild pending |
 | Serving | KServe inference from the registry, rollback | [Serving](serving) | Done on dev |
 | Scoring | Go Fraud calling the model under a missing-feature policy | [Serving](serving) | Implemented |
@@ -170,7 +170,7 @@ Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/paym
 
 | Area | Capability | Page | Status |
 |---|---|---|---|
-| CI, validation and verification | Coverage, boundary tests, changed-code mutation tests, property tests and load tests | [CI](ci) | Partial; coverage and remaining proof gaps listed |
+| CI, validation and verification | Coverage, boundary tests, changed-code mutation tests, property tests and load tests | [CI](ci) | Coverage and mutation results listed |
 | Infrastructure and IaC | Cloud/VM provisioning, Talos bootstrap and shared operators | [Infrastructure](infra) | Platform-owned; prod provisioning run captured |
 | Docker, CD and canary deployment | Image optimization, test/build/deploy flow and guarded Edge promotion | [Delivery](cd) | Prod canary verified 2026-11-03 |
 | Observability | Metrics, logs, traces and alert evaluation | [Observability](deployment-observability) | Prod captures recorded; external alert delivery disabled |
