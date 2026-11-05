@@ -22,7 +22,7 @@ The source combines a hot merchant receiving roughly half of purchases with mill
 | Fraud label | Linked attempt and label source | Fraud outcome with separate availability time |
 | Feature snapshot | Integration, customer or payment-method key, timestamp | Daily and streaming history used for scoring |
 
-Wire schemas: [payments](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fa3248eed48c39016e50ae0b3ddde6cb778c22f7/contracts/payments/v1) · [fraud](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fa3248eed48c39016e50ae0b3ddde6cb778c22f7/contracts/fraud/v1). Data contracts: [events](historical-payments-payment-events) · [labels](historical-payments-fraud-labels). Physical tables and relationships: [storage schemas](storage#schemas-and-naming).
+Wire schemas: [payments](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/38d304f934dbc0808994e54a5741fd42bf60e68f/contracts/payments/v1) · [fraud](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/38d304f934dbc0808994e54a5741fd42bf60e68f/contracts/fraud/v1). Data contracts: [events](historical-payments-payment-events) · [labels](historical-payments-fraud-labels). Physical tables and relationships: [storage schemas](storage#schemas-and-naming).
 
 ## Architecture
 
@@ -113,7 +113,7 @@ Only Edge `/checkout/*` is publicly routed. Internal APIs are ClusterIP-only beh
 
 Status of each capability, grouped like the course rubric. **Done** means implemented and exercised with recorded results on the linked page; **in progress** means implementation is under review; **planned** means designed but not built. Course tools are replaced by platform equivalents where noted (Argo Workflows for Airflow, OpenMetadata for DataHub, Kubeflow Model Registry for MLflow, GitHub Actions for Jenkins).
 
-Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fa3248eed48c39016e50ae0b3ddde6cb778c22f7/openspec/changes); finished changes are archived there.
+Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/38d304f934dbc0808994e54a5741fd42bf60e68f/openspec/changes); finished changes are archived there.
 
 ### Data platform
 
@@ -126,7 +126,7 @@ Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/paym
 | Flink jobs | Baseline, late arrivals, duplicates, windows, dead-letter topic; output ends at the feature journal topic | [Online data](online) | Done: local correctness, dev recovery, and a runtime check with a too-late input, a duplicate and late attempts |
 | Storage | Lakehouse compaction, partitioning, Z-order; ClickHouse warehouse indexing (`ORDER BY`, skip indexes) | [Storage](storage) | Done on v19: partitioning, write order, mart codecs and `EXPLAIN`; a Z-order run showed no file skipping at one file per day |
 | Orchestration | DP1 (raw → Bronze), then `dp-pipeline`: Silver, then Gold and the marts side by side, each layer with ingest, validate and publish stages; unchanged stages skipped | [Orchestration and governance](orchestration-governance) | Recorded AWS backfill 2025-10-29 to 2026-10-28 completed |
-| Data design notes | Audited multi-table lakehouse publication; shared live/historical feature engine and recoverable replay | [Novel 1](novel-1-write-audit-publish), [Historical replay](online#historical-replay) | Shared operators, isolated replay and catalog publication |
+| Data design notes | Audited multi-table lakehouse publication; shared live/historical feature engine and recoverable replay | [Write–audit–publish (novel)](write-audit-publish), [Historical replay](online#historical-replay) | Shared operators, isolated replay and catalog publication |
 | Incremental curation | Silver and Gold take a day range and overwrite only those days, so the daily run and a backfill are the same job; CI checks daily runs against one backfill for both | [Offline data](offline) | Verified in recorded AWS monthly backfill |
 | Governance | Lineage and validation for DP1–DP3 in the catalog | [Orchestration and governance](orchestration-governance) | Recorded AWS: source-to-marts lineage, 58 passing tests |
 | Schemas | SCD2 dimensions, `feat_` tables with `event_timestamp`/`created`, naming conventions, relationships | [Storage](storage#schemas-and-naming) | Done |
@@ -150,14 +150,13 @@ Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/paym
 | Area | Capability | Page | Status |
 |---|---|---|---|
 | Inference | Qwen3.5-4B (FP8) chat, Qwen3-Embedding and the d3-edge decision model on vLLM through KServe, one shared GPU | [Inference](inference) | Done on dev; [benchmark](inference#benchmark) with FP8 KV cache kept |
-| Agent gateway | One gateway for models, MCP tools and REST APIs: per-client keys, rate and token limits, PII masking, mesh-only access | [Agent gateway](gateway) | Done on dev |
+| Agent gateway | One gateway for models, MCP tools and REST APIs: per-client keys, rate and token limits, PII masking, Jev request screening, mesh-only access | [Gateway and Jev policy (novel)](gateway-and-jev-policy) | Done on dev |
 | Agents | Global model config; the `coordinator` entry agent behind the A2A gateway with `evidence-agent` (knowledge tools) and `risk-agent` as sub-agents; sandboxed on Agent Substrate with warm start and KEDA-scaled workers; registry | [Agents](agents) | Done on dev; risk prompt version 3 linked to the recorded trace |
 | Retrieval | RAG pipeline into Iceberg and a Feast pgvector store, governed in OpenMetadata; Web API by id and MCP tools, autoscaled by KEDA | [RAG](rag) | Done on dev |
 | Prompt management | Prompts managed and versioned in Langfuse (seeded from Git); agents read them at each model call | [Langfuse](langfuse#prompts) | Done on dev |
 | A/B tests | Prompt A/B tests per agent in Langfuse, compared per version; LLM-version tests on prod | [Langfuse](langfuse#ab-tests) | Prompt tests done on dev; LLM versions planned for prod |
 | Agent tracing | Agent traces from kagent to Langfuse, linked to prompt versions; LLM, gateway and API metrics in VictoriaMetrics with a Grafana dashboard | [Langfuse](langfuse), [metrics](observability#llm-metrics) | Done on dev |
-| Decision model | Self-hosted d3-edge Jev decision model on vLLM on the shared GPU screening requests at the gateway | [Policy (novel idea 1)](novel-1-jev-policy) | Done on dev |
-| Custom agent runtime | Go ADK runtime with per-agent Langfuse prompts, conversation-stable variants and prompt-version trace linkage | [Novel idea 2](novel-2-go-adk-runtime) | Implemented on dev; startup and prompt-linkage evidence recorded, evaluation limits stated |
+| Custom agent runtime | Go ADK runtime with per-agent Langfuse prompts, conversation-stable variants and prompt-version trace linkage | [Custom Go ADK runtime (novel)](custom-go-adk-runtime) | Implemented on dev; startup and prompt-linkage evidence recorded, evaluation limits stated |
 | GPU scheduling | Kueue queueing for GPU training and serving workloads | [Agents](agents) | Planned |
 | Model loading | Pinned revisions in the KServe local model cache, loaded with InstantTensor | [Inference](inference) | Done on dev |
 

@@ -4,8 +4,8 @@ Fraud analysts ask an agent about decline codes, risk decisions and payment beha
 
 **Status:** built and running on dev: the `coordinator` entry agent with the `evidence-agent` and `risk-agent` sub-agents, the A2A route and request screening. Prod configuration targets the GCP GPU pool; the dev captures below do not establish production readiness.
 
-*   Chart: [`infra/charts/llm-platform`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fa3248eed48c39016e50ae0b3ddde6cb778c22f7/infra/charts/llm-platform): [`agents.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fa3248eed48c39016e50ae0b3ddde6cb778c22f7/infra/charts/llm-platform/templates/agents.yaml) (model config, MCP servers, templates, the entry agent, worker pool and its autoscaler), [`a2a.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fa3248eed48c39016e50ae0b3ddde6cb778c22f7/infra/charts/llm-platform/templates/a2a.yaml) (the A2A route), [`catalog.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fa3248eed48c39016e50ae0b3ddde6cb778c22f7/infra/charts/llm-platform/templates/catalog.yaml) and [`files/catalog.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fa3248eed48c39016e50ae0b3ddde6cb778c22f7/infra/charts/llm-platform/files/catalog.py) (registry, prompt seeds), prompt seeds in [`files/prompts/`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fa3248eed48c39016e50ae0b3ddde6cb778c22f7/infra/charts/llm-platform/files/prompts).
-*   Runtime: kagent 1.0.0-rc1 with Agent Substrate 1.0.0-rc1, installed by the platform; the agent runtime image is [`src/llm/agent_runtime`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fa3248eed48c39016e50ae0b3ddde6cb778c22f7/src/llm/agent_runtime).
+*   Chart: [`infra/charts/llm-platform`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/38d304f934dbc0808994e54a5741fd42bf60e68f/infra/charts/llm-platform): [`agents.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/38d304f934dbc0808994e54a5741fd42bf60e68f/infra/charts/llm-platform/templates/agents.yaml) (model config, MCP servers, templates, the entry agent, worker pool and its autoscaler), [`a2a.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/38d304f934dbc0808994e54a5741fd42bf60e68f/infra/charts/llm-platform/templates/a2a.yaml) (the A2A route), [`catalog.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/38d304f934dbc0808994e54a5741fd42bf60e68f/infra/charts/llm-platform/templates/catalog.yaml) and [`files/catalog.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/38d304f934dbc0808994e54a5741fd42bf60e68f/infra/charts/llm-platform/files/catalog.py) (registry, prompt seeds), prompt seeds in [`files/prompts/`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/38d304f934dbc0808994e54a5741fd42bf60e68f/infra/charts/llm-platform/files/prompts).
+*   Runtime: kagent 1.0.0-rc1 with Agent Substrate 1.0.0-rc1, installed by the platform; the agent runtime image is [`src/llm/agent_runtime`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/38d304f934dbc0808994e54a5741fd42bf60e68f/src/llm/agent_runtime).
 
 ## Who does what
 
@@ -45,9 +45,9 @@ flowchart LR
 
 One kagent `ModelConfig`, `default-model-config`, used by every agent: provider OpenAI, model `qwen35-4b` with the model card's non-thinking sampling, the agents' gateway key, and the gateway's `/v1` route as base URL. Changing the model, the gateway or the key for all agents is one edit. Its sampling settings are the ones every agent uses; kagent's Go runtime takes them only from here.
 
-The [gateway note](gateway#routes) shows the shared base URL and credential Secret in the kagent model configuration.
+The [gateway note](gateway-and-jev-policy#routes) shows the shared base URL and credential Secret in the kagent model configuration.
 
-[`agents.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fa3248eed48c39016e50ae0b3ddde6cb778c22f7/infra/charts/llm-platform/templates/agents.yaml) generates this shared base URL and binds the ModelConfig to every template. Dev calls through this gateway returned chat completions and 1024-dimensional embeddings; direct model access from an unapproved pod was reset. A new end-to-end proof still needs one trace matched to gateway route counters.
+[`agents.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/38d304f934dbc0808994e54a5741fd42bf60e68f/infra/charts/llm-platform/templates/agents.yaml) generates this shared base URL and binds the ModelConfig to every template. Dev calls through this gateway returned chat completions and 1024-dimensional embeddings; direct model access from an unapproved pod was reset. A new end-to-end proof still needs one trace matched to gateway route counters.
 
 ## Agents
 
@@ -96,7 +96,7 @@ The result is model v5, a score of 0.0006 against the decline threshold 0.8597, 
 
 ![The answer: probability 0.0006, model version 5, decline threshold 0.8597, drivers and the caveat that they are not per-prediction explanations](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/llm/images/risk-chat-answer.png)
 
-The [Langfuse trace evidence](langfuse#traces) records both tools between model calls; the [runtime note](novel-2-go-adk-runtime#evidence-and-limits) shows the retry’s transfer and prompt-version linkage.
+The [Langfuse trace evidence](langfuse#traces) records both tools between model calls; the [runtime note](custom-go-adk-runtime#evidence-and-limits) shows the retry’s transfer and prompt-version linkage.
 
 Its releases and scaling are in [Scaling](scaling). A gateway call returned 401 without a key, listed both tools and scored a dev customer with all five views `available` (748 ms cold, 256 ms warm).
 
@@ -112,7 +112,7 @@ Prompt-version evidence for the retry is in [Langfuse](langfuse#prompts).
 
 ## Runtime
 
-Every agent runs the project's [custom Go ADK runtime (novel idea 2)](novel-2-go-adk-runtime): kagent's pinned Go entrypoint with a Langfuse prompt plugin and prompt-version trace linkage. That note covers prompt selection, credential delivery, evidence and limits.
+Every agent runs the project's [custom Go ADK runtime (novel)](custom-go-adk-runtime): kagent's pinned Go entrypoint with a Langfuse prompt plugin and prompt-version trace linkage. That note covers prompt selection, credential delivery, evidence and limits.
 
 ## Sandbox, warm start and autoscaling
 
