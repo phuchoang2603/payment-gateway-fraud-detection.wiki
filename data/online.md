@@ -38,15 +38,15 @@ The simulator continues the historical entity world: it rebuilds the world from 
 
 The job reads only `attempt_started` events, keyed on the client `attempted_at`; risk decisions do not gate contributions. Per-customer and per-method attempt counts over 5 minutes, 1 hour and 24 hours, plus distinct customer devices over 24 hours, cover `[t − window, t)`. Per-window coverage stays unknown until the job has run for that window's length, and missing history is null, never zero. An attempt time after its observed availability fails the job. Long 7- and 30-day windows are computed offline by DP3, not by Flink; there is no HybridSource bootstrap.
 
-Each keyed customer/method [`Aggregate`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/54e07e3db247a8c6d66d86c1bb09dc9f039c500d/src/data-pipeline/streaming/jvm/src/main/java/dev/fraud/stream/Aggregate.java) expires old entries before admitting pending ones. Pending inputs enter one microsecond after their attempt time. An indexed deadline queue drives timers without rescanning history or rewriting the whole collection; contribution and device state update incrementally in RocksDB. Changed values/progress produce a new revision; prior served snapshots remain immutable.
+Each keyed customer/method [`Aggregate`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b9537cb6407822f70a6fb460c89f3b8c34e8875b/src/data-pipeline/streaming/jvm/src/main/java/dev/fraud/stream/Aggregate.java) expires old entries before admitting pending ones. Pending inputs enter one microsecond after their attempt time. An indexed deadline queue drives timers without rescanning history or rewriting the whole collection; contribution and device state update incrementally in RocksDB. Changed values/progress produce a new revision; prior served snapshots remain immutable.
 
 ### Late, too-late and duplicate trace
 
-[`StreamJob`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/54e07e3db247a8c6d66d86c1bb09dc9f039c500d/src/data-pipeline/streaming/jvm/src/main/java/dev/fraud/stream/StreamJob.java) wires source validation → event-ID dedup → attempt-identity dedup → customer/method windows → journal, with invalid/conflicting records sent to rejects. Live and replay use this single JVM implementation with typed Flink serialization and checkpointed singleton source progress. Generic/Kryo fallback is disabled. Python remains only for historical planning/seeding and independent reference tests. The JVM state layout requires fresh epochs and checkpoint paths; legacy Python checkpoints cannot be restored.
+[`StreamJob`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b9537cb6407822f70a6fb460c89f3b8c34e8875b/src/data-pipeline/streaming/jvm/src/main/java/dev/fraud/stream/StreamJob.java) wires source validation → event-ID dedup → attempt-identity dedup → customer/method windows → journal, with invalid/conflicting records sent to rejects. Live and replay use this single JVM implementation with typed Flink serialization and checkpointed singleton source progress. Generic/Kryo fallback is disabled. Python remains only for historical planning/seeding and independent reference tests. The JVM state layout requires fresh epochs and checkpoint paths; legacy Python checkpoints cannot be restored.
 
 <a id="flink-ui"></a>
 
-The prod job graph and checkpoints are on the [feature store page](feature-store#live-flink-job).
+The prod job graph and checkpoints are on the [feature store page](feature-store#streaming-writer-and-live-job).
 
 Consider a covered entity at 12:10 UTC, with no other attempts:
 
@@ -70,16 +70,7 @@ In live mode `Aggregate` uses processing-time timers and applies attempt-time me
 
 ### Local correctness comparison
 
-The JVM tests compare 2,498 serialized snapshots from 503 deliveries against the independent [v2 reference](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/54e07e3db247a8c6d66d86c1bb09dc9f039c500d/src/data-pipeline/features/reference_v2.py), including late inputs, duplicates, conflicts and coverage boundaries. They also verify processing-time timers, RocksDB checkpoint/restore, source-clock recovery, typed serializers, bounded load and transactional Kafka output. A packaged-job test runs the application JAR in the production Flink base image.
-
-```sh
-cd src/data-pipeline/streaming
-mkdir -p jvm/target
-PYTHONPATH=.:.. uv run --locked python jvm/parity_fixture.py jvm/target/parity.json
-mvn -B -f jvm/pom.xml fmt:check verify
-```
-
-These checks validate correctness and recovery; they do not establish production throughput.
+The JVM tests compare 2,498 serialized snapshots from 503 deliveries against the independent [v2 reference](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b9537cb6407822f70a6fb460c89f3b8c34e8875b/src/data-pipeline/features/reference_v2.py), including late inputs, duplicates, conflicts and coverage boundaries. They also verify processing-time timers, RocksDB checkpoint/restore, source-clock recovery, typed serializers, bounded load and transactional Kafka output. A packaged-job test runs the application JAR in the production Flink base image.
 
 <a id="evidence"></a>
 
@@ -126,7 +117,7 @@ The counters above came from Flink's REST API (`/jobs/<id>/vertices/<id>/metrics
 
 ## Historical replay
 
-[`stream-history`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/54e07e3db247a8c6d66d86c1bb09dc9f039c500d/infra/charts/data-pipelines/templates/stream-history.yaml) plans bounded date units, seeds isolated Kafka topics from Bronze, runs Flink to `FINISHED`, writes history features, then deletes successful units’ topics and publishes lineage. Failed or stopped units retain their seeds for reuse; their Flink deployments are still cleaned up. [`history.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/54e07e3db247a8c6d66d86c1bb09dc9f039c500d/src/data-pipeline/streaming/fraud_streaming/history.py) owns planning/seeding; [`StreamJob`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/54e07e3db247a8c6d66d86c1bb09dc9f039c500d/src/data-pipeline/streaming/jvm/src/main/java/dev/fraud/stream/StreamJob.java) runs the shared operators with a logical seed clock. Historical topics and the configured history epoch are isolated from live `payments.events.v1` and the live epoch; replay never overwrites live features.
+[`stream-history`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b9537cb6407822f70a6fb460c89f3b8c34e8875b/infra/charts/data-pipelines/templates/stream-history.yaml) plans bounded date units, seeds isolated Kafka topics from Bronze, runs Flink to `FINISHED`, writes history features, then deletes successful units’ topics and publishes lineage. Failed or stopped units retain their seeds for reuse; their Flink deployments are still cleaned up. [`history.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b9537cb6407822f70a6fb460c89f3b8c34e8875b/src/data-pipeline/streaming/fraud_streaming/history.py) owns planning/seeding; [`StreamJob`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b9537cb6407822f70a6fb460c89f3b8c34e8875b/src/data-pipeline/streaming/jvm/src/main/java/dev/fraud/stream/StreamJob.java) runs the shared operators with a logical seed clock. Historical topics and the configured history epoch are isolated from live `payments.events.v1` and the live epoch; replay never overwrites live features.
 
 Run `stream-history` with `start`/`end` only after Bronze is published. Unit size and parallelism come from `features.historyUnitDays` and `features.historyParallelism` in the environment's values. Redis stream recovery is a separate `feast-materialize stream-recovery` run over the last 24 hours 5 minutes.
 

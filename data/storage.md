@@ -48,7 +48,7 @@ Kafka offsets are derived from the Bronze rows themselves, not from snapshot met
 
 ### Implementation references
 
-Catalog/session setup: [`spark.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/54e07e3db247a8c6d66d86c1bb09dc9f039c500d/src/data-pipeline/batch/batch/spark.py). Table properties and branch writes: [`lakehouse.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/54e07e3db247a8c6d66d86c1bb09dc9f039c500d/src/data-pipeline/batch/batch/lakehouse.py). Maintenance: [`maintenance.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/54e07e3db247a8c6d66d86c1bb09dc9f039c500d/src/data-pipeline/batch/batch/maintenance.py). Mart DDL/build: [`gold/sql/marts`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/54e07e3db247a8c6d66d86c1bb09dc9f039c500d/src/data-pipeline/batch/batch/gold/sql/marts), [`gold/marts.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/54e07e3db247a8c6d66d86c1bb09dc9f039c500d/src/data-pipeline/batch/batch/gold/marts.py). Spark merges evolving Parquet schemas and deduplicates canonical events by `event_id` before writing Silver.
+Catalog/session setup: [`spark.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b9537cb6407822f70a6fb460c89f3b8c34e8875b/src/data-pipeline/batch/batch/spark.py). Table properties and branch writes: [`lakehouse.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b9537cb6407822f70a6fb460c89f3b8c34e8875b/src/data-pipeline/batch/batch/lakehouse.py). Maintenance: [`maintenance.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b9537cb6407822f70a6fb460c89f3b8c34e8875b/src/data-pipeline/batch/batch/maintenance.py). Mart DDL/build: [`gold/sql/marts`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b9537cb6407822f70a6fb460c89f3b8c34e8875b/src/data-pipeline/batch/batch/gold/sql/marts), [`gold/marts.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b9537cb6407822f70a6fb460c89f3b8c34e8875b/src/data-pipeline/batch/batch/gold/marts.py). Spark merges evolving Parquet schemas and deduplicates canonical events by `event_id` before writing Silver.
 
 ### Write distribution screenshots
 
@@ -60,7 +60,7 @@ The later successful run shows `write payment_events` reading **105.9 GiB** with
 
 ![Spark UI after local fanout: successful payment-event write without a shuffle](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/data/images/spark-dp1-stages.png)
 
-The partition-pruning and Z-order values above are historical report results. Their original report UI was not captured, so no reconstructed screenshot is presented. No paired screenshot is available for compaction or local ordering.
+The historical partition-pruning and Z-order reports have no retained UI captures; compaction and local ordering have no paired measurements.
 
 ## Warehouse
 
@@ -90,7 +90,7 @@ flowchart LR
 
 ### Warehouse indexing
 
-DP3 builds two native MergeTree marts in the ClickHouse `marts` database ([DDL](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/54e07e3db247a8c6d66d86c1bb09dc9f039c500d/src/data-pipeline/batch/batch/gold/sql/marts)); every structure serves a named fixed query.
+DP3 builds two native MergeTree marts in the ClickHouse `marts` database ([DDL](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b9537cb6407822f70a6fb460c89f3b8c34e8875b/src/data-pipeline/batch/batch/gold/sql/marts)); every structure serves a named fixed query.
 
 | Structure | Choice | Query it serves |
 |---|---|---|
@@ -129,24 +129,17 @@ The on-demand `warehouse-benchmark` can additionally compare raw Iceberg and an 
 
 ### Current GCP index comparison in Grafana
 
-This is an actual browser capture from [Grafana Explore](https://grafana.phuchoang.sbs/explore) on 2026-11-05, using the read-only `ClickHouse marts` datasource. Both panes plan the same card predicate on the same current `marts.fact_payment_attempt` table. The left query disables skip indexes; the right enables them. Both disable the query-condition cache.
+[Grafana Explore](https://grafana.phuchoang.sbs/explore), 2026-11-05: the same card predicate on `marts.fact_payment_attempt`, with skip indexes disabled (left) and enabled (right). Both disable the query-condition cache.
 
 ![Grafana Explore: identical card query with skip indexes disabled and enabled](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/data/images/grafana-card-index-before-after-2026-11-05.png)
 
-The plans select **5,541 → 156 granules (97.18% fewer)** and **577 → 42 parts (92.72% fewer)**. This is a current query-plan comparison, not a timed execution or a repeat of the historical AWS card benchmark. `EXPLAIN` does not run the aggregate query or rewrite data.
+The plans select **5,541 → 156 granules (97.18% fewer)** and **577 → 42 parts (92.72% fewer)**. `EXPLAIN` measures pruning, not query latency.
 
-```sql
-EXPLAIN indexes = 1
-SELECT count() FROM marts.fact_payment_attempt
-WHERE payment_method_fingerprint = '9679a37e1d03c4e92e6ed935b42b943fc8fb320a98520512bc71c7a22b54fc3d'
-SETTINGS use_skip_indexes = 0, use_query_condition_cache = 0;
-```
-
-Repeat with `use_skip_indexes = 1` for the right pane. The fingerprint was selected from an existing row, not chosen by ranking benchmark outcomes. Planning results can change as the table changes. The older timing and codec results remain in the historical table/text above; no original paired screenshots of those measurements were retained. No unsorted table copy, cache flush or production rewrite was performed for this capture.
+The fingerprint was selected from an existing row. These are planning results; the historical timing and codec measurements above have no retained paired screenshots.
 
 ### Mart dashboards
 
-Three dashboards—payments overview, merchant drill-down and fraud outcomes—query the published `marts.*` tables. They ship from [`infra/charts/data-pipelines/dashboards`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/54e07e3db247a8c6d66d86c1bb09dc9f039c500d/infra/charts/data-pipelines/dashboards) as ConfigMaps labelled `grafana_dashboard: "1"`; the platform Grafana sidecar discovers them in `data`. They are consumers of the warehouse, not OpenMetadata catalog assets.
+Three dashboards—payments overview, merchant drill-down and fraud outcomes—query the published `marts.*` tables. They ship from [`infra/charts/data-pipelines/dashboards`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b9537cb6407822f70a6fb460c89f3b8c34e8875b/infra/charts/data-pipelines/dashboards) as ConfigMaps labelled `grafana_dashboard: "1"`; the platform Grafana sidecar discovers them in `data`. They are consumers of the warehouse, not OpenMetadata catalog assets.
 
 The `ClickHouse marts` datasource (UID `clickhouse-marts`) uses the native endpoint `clickhouse.data.svc.cluster.local:9000`, default database `marts` and read-only user `grafana`. Doppler supplies `CLICKHOUSE_GRAFANA_PASSWORD` to both the ClickHouse chart and platform Grafana through External Secrets. The platform provides the ClickHouse datasource plugin and permits Grafana traffic to port 9000. The server profile permits `max_execution_time` up to 65 seconds for the plugin's 60-second request deadline plus five seconds.
 

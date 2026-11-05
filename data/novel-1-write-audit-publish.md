@@ -1,6 +1,6 @@
 # Novel 1: write–audit–publish across the lakehouse
 
-A Spark job succeeding does not establish that its data is safe to expose. This pipeline writes candidate Iceberg snapshots, validates those exact snapshots through ClickHouse, and publishes the affected table references together through the catalog. The contribution here is the integration of these established techniques into a reproducible release gate, not a new database algorithm.
+This pipeline writes candidate Iceberg snapshots, validates those exact snapshots through ClickHouse, and publishes the affected table references together through the catalog. It combines established techniques into a reproducible release gate.
 
 ## Release protocol
 
@@ -22,22 +22,22 @@ sequenceDiagram
     end
 ```
 
-1.  [`lakehouse.stage/restage`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/54e07e3db247a8c6d66d86c1bb09dc9f039c500d/src/data-pipeline/batch/batch/lakehouse.py) creates the run's `WAP_BRANCH` from published `main`. A retry of a multi-commit writer resets its branch to main, avoiding partial output from the previous attempt.
+1.  [`lakehouse.stage/restage`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b9537cb6407822f70a6fb460c89f3b8c34e8875b/src/data-pipeline/batch/batch/lakehouse.py) creates the run's `WAP_BRANCH` from published `main`. A retry of a multi-commit writer resets its branch to main, avoiding partial output from the previous attempt.
 2.  The writer overwrites only its day range and records input snapshots, range and code version in snapshot properties. Other pipelines read published data.
-3.  [`openmetadata.checks`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/54e07e3db247a8c6d66d86c1bb09dc9f039c500d/src/data-pipeline/openmetadata/openmetadata/checks.py) pins audited table snapshots and runs contract-derived SQL rules. Every expected result must be `Success`; missing results also fail the gate. Range scoping bounds the audit work without changing the rules.
-4.  [`wap.publish_changes`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/54e07e3db247a8c6d66d86c1bb09dc9f039c500d/src/data-pipeline/openmetadata/openmetadata/wap.py) verifies that main is an ancestor of each candidate head. Its `assert-ref-snapshot-id` requirements reject a concurrent main change. One REST catalog `transactions/commit` request advances the affected table references and removes their audit refs.
+3.  [`openmetadata.checks`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b9537cb6407822f70a6fb460c89f3b8c34e8875b/src/data-pipeline/openmetadata/openmetadata/checks.py) pins audited table snapshots and runs contract-derived SQL rules. Every expected result must be `Success`; missing results also fail the gate. Range scoping bounds the audit work without changing the rules.
+4.  [`wap.publish_changes`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b9537cb6407822f70a6fb460c89f3b8c34e8875b/src/data-pipeline/openmetadata/openmetadata/wap.py) verifies that main is an ancestor of each candidate head. Its `assert-ref-snapshot-id` requirements reject a concurrent main change. One REST catalog `transactions/commit` request advances the affected table references and removes their audit refs.
 5.  Failed audit branches remain available for inspection. Maintenance drops branches older than seven days; pipeline writer mutexes serialize competing writers and maintenance.
 
 ## Evidence and limits
 
-The recorded GCP backfill `dp-backfill-v19-gcp-oct-b-6wrsz` passed all 15 tasks for October 16–28, 2026, with checks before each publication. This is evidence of the successful release path. It is not a measured latency improvement or a live failed-publication experiment.
+The recorded GCP backfill `dp-backfill-v19-gcp-oct-b-6wrsz` passed all 15 tasks for October 16–28, 2026, with checks before each publication.
 
 ![GCP backfill with checks before publication and parallel Gold/marts stages](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/data/images/argo-gcp-backfill-2026-11-03.png)
 
-[`test_checks.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/54e07e3db247a8c6d66d86c1bb09dc9f039c500d/src/data-pipeline/openmetadata/tests/test_checks.py) exercises missing/failed results, successful fast-forward preparation and refusal when main has diverged. These are automated tests, distinct from the workflow capture above.
+[`test_checks.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b9537cb6407822f70a6fb460c89f3b8c34e8875b/src/data-pipeline/openmetadata/tests/test_checks.py) exercises missing/failed results, successful fast-forward preparation and refusal when main has diverged.
 
-The atomic boundary is the set of Iceberg table changes in that catalog transaction. It requires the catalog's optional multi-table commit support; it is not a sequence of independent Spark `fast_forward` calls. ClickHouse marts use separate staging tables, checks and partition replacement in [`gold/marts.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/54e07e3db247a8c6d66d86c1bb09dc9f039c500d/src/data-pipeline/batch/batch/gold/marts.py). Their publication and OpenMetadata reporting are not part of the Iceberg transaction, so this does not establish one atomic release across the entire lakehouse, warehouse and catalog UI. The stream-history writer also has its own replay gates and does not use this branch protocol.
+The atomic boundary is the set of Iceberg table changes in that catalog transaction. It requires the catalog's optional multi-table commit support; it is not a sequence of independent Spark `fast_forward` calls. ClickHouse marts use separate staging tables, checks and partition replacement in [`gold/marts.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b9537cb6407822f70a6fb460c89f3b8c34e8875b/src/data-pipeline/batch/batch/gold/marts.py). Their publication and OpenMetadata reporting are not part of the Iceberg transaction, so this does not establish one atomic release across the entire lakehouse, warehouse and catalog UI. The stream-history writer also has its own replay gates and does not use this branch protocol.
 
-The outcome to measure is publication safety: a rejected candidate must leave every affected main reference unchanged, and a concurrent-reference conflict must publish none of the candidate changes. No percentage reduction in bad production rows is claimed without a controlled failure-injection run.
+A live failure-injection run has not yet verified that rejected candidates and concurrent-reference conflicts leave all main references unchanged.
 
 Workflow inventory, contracts and lineage remain in [Orchestration and governance](orchestration-governance). Iceberg's [branching guide](https://iceberg.apache.org/docs/latest/branching/) and [REST specification](https://iceberg.apache.org/rest-catalog-spec/) describe the underlying capabilities.

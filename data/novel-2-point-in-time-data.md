@@ -1,6 +1,6 @@
 # Novel 2: point-in-time data that excludes future knowledge
 
-A fraud dataset can have valid schemas and still leak the answer. This project combines customer version history, feature availability timestamps and label availability cutoffs so a training row represents what was knowable when the attempt was scored. These are established data techniques; the project-specific contribution is enforcing them together across batch features, stream snapshots and labels.
+A fraud dataset can have valid schemas and still leak the answer. This project combines customer version history, feature availability timestamps and label availability cutoffs so a training row represents what was knowable when the attempt was scored. The same time rules apply across batch features, stream snapshots and labels.
 
 ## Three time boundaries
 
@@ -21,18 +21,18 @@ flowchart LR
     N["Snapshot written at t<br/>stored at t + 1µs"] -.->|"excluded at t"| J
 ```
 
-[`training.entity_rows`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/54e07e3db247a8c6d66d86c1bb09dc9f039c500d/src/data-pipeline/feast/fraud_feast/training.py) selects lifecycle-valid attempts in `[start, end)`, joins their original `attempt_started` request context and accepts only `LABEL_SOURCE_SIMULATION_TRUTH` labels available by the explicit, timezone-aware cutoff. [`stream_writer.decode`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/54e07e3db247a8c6d66d86c1bb09dc9f039c500d/src/data-pipeline/feast/fraud_feast/stream_writer.py) applies the stream timestamp rule and rejects inconsistent availability or window-coverage metadata. Daily windows close at their daily anchor; their actual materialization delay remains an online/offline skew limitation.
+[`training.entity_rows`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b9537cb6407822f70a6fb460c89f3b8c34e8875b/src/data-pipeline/feast/fraud_feast/training.py) selects lifecycle-valid attempts in `[start, end)`, joins their original `attempt_started` request context and accepts only `LABEL_SOURCE_SIMULATION_TRUTH` labels available by the explicit, timezone-aware cutoff. [`stream_writer.decode`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b9537cb6407822f70a6fb460c89f3b8c34e8875b/src/data-pipeline/feast/fraud_feast/stream_writer.py) applies the stream timestamp rule and rejects inconsistent availability or window-coverage metadata. Daily windows close at their daily anchor; their actual materialization delay remains an online/offline skew limitation.
 
-[`gold/features.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/54e07e3db247a8c6d66d86c1bb09dc9f039c500d/src/data-pipeline/batch/batch/gold/features.py) preserves SCD2 customer versions rather than overwriting a single current profile. The customer history supports temporal joins; it is not itself an additional model input in the shared Feast feature service.
+[`gold/features.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b9537cb6407822f70a6fb460c89f3b8c34e8875b/src/data-pipeline/batch/batch/gold/features.py) preserves SCD2 customer versions rather than overwriting a single current profile. The customer history supports temporal joins; it is not itself an additional model input in the shared Feast feature service.
 
 ## Evidence and evaluation
 
-This recorded GCP temporal join selects version 4 at `2026-10-16 23:49:08`, exactly where version 3 closes and version 4 opens. The capture demonstrates the half-open validity boundary, not model accuracy.
+This recorded GCP temporal join selects version 4 at `2026-10-16 23:49:08`, exactly where version 3 closes and version 4 opens.
 
 ![Customer temporal join selects the new version at the validity boundary](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/data/images/customer-scd2-join-2026-11-03.png)
 
-[`test_training.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/54e07e3db247a8c6d66d86c1bb09dc9f039c500d/src/data-pipeline/feast/tests/test_training.py) covers valid truth labels, unavailable labels, excluded label sources, invalid lifecycle rows and range/cutoff boundaries. [`test_stream_writer.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/54e07e3db247a8c6d66d86c1bb09dc9f039c500d/src/data-pipeline/feast/tests/test_stream_writer.py) exercises stream timestamp and coverage validation. These tests support correctness claims; they do not establish a model-quality gain.
+[`test_training.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b9537cb6407822f70a6fb460c89f3b8c34e8875b/src/data-pipeline/feast/tests/test_training.py) covers valid truth labels, unavailable labels, excluded label sources, invalid lifecycle rows and range/cutoff boundaries. [`test_stream_writer.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b9537cb6407822f70a6fb460c89f3b8c34e8875b/src/data-pipeline/feast/tests/test_stream_writer.py) exercises stream timestamp and coverage validation.
 
-A useful controlled evaluation would compare a deliberately naïve latest-row join with the point-in-time join on the same attempts, then count profile-version mismatches, features unavailable at scoring time and labels unavailable at cutoff. That experiment is proposed, not executed here; no fabricated leakage percentage or accuracy uplift is reported.
+Leakage reduction and model-quality gains have not been measured against a latest-row join baseline.
 
 The [feature-store note](feature-store) owns feature lists, TTLs, retrieval and materialization. [Storage](storage#schemas-and-naming) owns the SCD2 schema and logical join reference.
