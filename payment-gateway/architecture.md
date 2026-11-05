@@ -67,7 +67,7 @@ sequenceDiagram
 
 ## API and access
 
-[HTTP handlers](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e19efae7d72223c25ba415aeca71a5b32ad6aa7a/src/payment-gateway/edge/internal/transport) implement the API; [protobuf contracts](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e19efae7d72223c25ba415aeca71a5b32ad6aa7a/contracts/payments/v1) define internal requests and events.
+[HTTP handlers](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/61e07a21489f826c5361d324b9359ace148c4c9c/src/payment-gateway/edge/internal/transport) implement the API; [protobuf contracts](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/61e07a21489f826c5361d324b9359ace148c4c9c/contracts/payments/v1) define internal requests and events.
 
 | Operation | Authentication and behavior |
 |---|---|
@@ -92,6 +92,6 @@ A processor timeout means an unknown outcome. Recovery queries by the original o
 
 Notifier consumes `payments.events.v1`, deduplicates by event ID and retries signed `attempt.declined`, `payment.succeeded` and `payment.expired` deliveries. Receivers validate the HMAC-SHA256 signature and timestamp and deduplicate event IDs. Kafka or webhook outages do not block payment commits.
 
-[Prod acceptance on 2026-10-23](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e19efae7d72223c25ba415aeca71a5b32ad6aa7a/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md) exercised tokenization, approvals/declines, timeout recovery, signed webhooks, Redis fallback and CDC outage catch-up. That record predates the GCP migration.
+[Prod acceptance on 2026-10-23](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/61e07a21489f826c5361d324b9359ace148c4c9c/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md) exercised tokenization, approvals/declines, timeout recovery, signed webhooks, Redis fallback and CDC outage catch-up. That record predates the GCP migration.
 
 Implementation scope is listed on the [overview](Home#limits-and-scope).
