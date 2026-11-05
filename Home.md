@@ -22,7 +22,7 @@ The source combines a hot merchant receiving roughly half of purchases with mill
 | Fraud label | Linked attempt and label source | Fraud outcome with separate availability time |
 | Feature snapshot | Integration, customer or payment-method key, timestamp | Daily and streaming history used for scoring |
 
-Wire schemas: [payments](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e7bd9e3aaefe26150beb82f1d3f0a54432e996fc/contracts/payments/v1) · [fraud](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e7bd9e3aaefe26150beb82f1d3f0a54432e996fc/contracts/fraud/v1). Data contracts: [events](historical-payments-payment-events) · [labels](historical-payments-fraud-labels). Physical tables and relationships: [storage schemas](storage#schemas-and-naming).
+Wire schemas: [payments](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/69660245d9bd64ed524504b6e4414a486a1fbeda/contracts/payments/v1) · [fraud](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/69660245d9bd64ed524504b6e4414a486a1fbeda/contracts/fraud/v1). Data contracts: [events](historical-payments-payment-events) · [labels](historical-payments-fraud-labels). Physical tables and relationships: [storage schemas](storage#schemas-and-naming).
 
 ## Architecture
 
@@ -113,7 +113,7 @@ Only Edge `/checkout/*` is publicly routed. Internal APIs are ClusterIP-only beh
 
 Status of each capability, grouped like the course rubric. **Done** means implemented and exercised with recorded results on the linked page; **in progress** means implementation is under review; **planned** means designed but not built. Course tools are replaced by platform equivalents where noted (Argo Workflows for Airflow, OpenMetadata for DataHub, Kubeflow Model Registry for MLflow, GitHub Actions for Jenkins).
 
-Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/e7bd9e3aaefe26150beb82f1d3f0a54432e996fc/openspec/changes); finished changes are archived there.
+Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/69660245d9bd64ed524504b6e4414a486a1fbeda/openspec/changes); finished changes are archived there.
 
 ### Data platform
 
@@ -151,13 +151,12 @@ Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/paym
 |---|---|---|---|
 | Inference | Qwen3.5-4B (FP8) chat, Qwen3-Embedding and the d3-edge decision model on vLLM through KServe, one shared GPU | [Inference](inference) | Done on dev; [benchmark](inference#benchmark) with FP8 KV cache kept |
 | Agent gateway | One gateway for models, MCP tools and REST APIs: per-client keys, rate and token limits, PII masking, mesh-only access | [Agent gateway](gateway) | Done on dev |
-| Agents | Global model config; the `coordinator` entry agent behind the A2A gateway with `evidence-agent` (knowledge tools) and `risk-agent` as sub-agents; sandboxed on Agent Substrate with warm start and KEDA-scaled workers; registry | [Agents](agents) | Done on dev; risk prompt version 3 linked to the recorded trace |
+| Agents | Global model config; the `coordinator` entry agent behind the A2A gateway with `evidence-agent` (knowledge tools) and `risk-agent` as sub-agents; sandboxed on Agent Substrate with warm start and KEDA-scaled workers; registry | [Agents](agents) | Done on dev; the risk agent's scoring tool planned |
 | Retrieval | RAG pipeline into Iceberg and a Feast pgvector store, governed in OpenMetadata; Web API by id and MCP tools, autoscaled by KEDA | [RAG](rag) | Done on dev |
-| Prompt management | Prompts managed and versioned in Langfuse (seeded from Git); agents read them at each model call | [Langfuse](langfuse#prompts) | Done on dev |
-| A/B tests | Prompt A/B tests per agent in Langfuse, compared per version; LLM-version tests on prod | [Langfuse](langfuse#ab-tests) | Prompt tests done on dev; LLM versions planned for prod |
-| Agent tracing | Agent traces from kagent to Langfuse, linked to prompt versions; LLM, gateway and API metrics in VictoriaMetrics with a Grafana dashboard | [Langfuse](langfuse), [metrics](observability#llm-metrics) | Done on dev |
-| Decision model | Self-hosted d3-edge Jev decision model on vLLM on the shared GPU screening requests at the gateway | [Policy (novel idea 1)](novel-1-jev-policy) | Done on dev |
-| Custom agent runtime | Go ADK runtime with per-agent Langfuse prompts, conversation-stable variants and prompt-version trace linkage | [Novel idea 2](novel-2-go-adk-runtime) | Implemented on dev; startup and prompt-linkage evidence recorded, evaluation limits stated |
+| Prompt management | Prompts managed and versioned in Langfuse (seeded from Git); agents read them at each model call | [Observability](llm-observability#prompts) | Done on dev |
+| A/B tests | Prompt A/B tests per agent in Langfuse, compared per version; LLM-version tests on prod | [Observability](llm-observability#ab-tests) | Prompt tests done on dev; LLM versions planned for prod |
+| Agent tracing | Agent traces from kagent to Langfuse, linked to prompt versions; LLM, gateway and API metrics in VictoriaMetrics with a Grafana dashboard | [Observability](llm-observability) | Done on dev |
+| Decision model | Self-hosted d3-edge Jev decision model on vLLM on the shared GPU screening requests at the gateway | [Policy](policy) | Done on dev |
 | GPU scheduling | Kueue queueing for GPU training and serving workloads | [Agents](agents) | Planned |
 | Model loading | Pinned revisions in the KServe local model cache, loaded with InstantTensor | [Inference](inference) | Done on dev |
 
@@ -168,7 +167,7 @@ Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/paym
 | CI, validation and verification | Coverage, boundary tests, changed-code mutation tests, property tests and load tests | [CI](ci) | Coverage and mutation results listed |
 | Infrastructure and IaC | Cloud/VM provisioning, Talos bootstrap and shared operators | [Infrastructure](infra) | Platform-owned; prod provisioning run captured |
 | Docker, CD and canary deployment | Image optimization, test/build/deploy flow and guarded Edge promotion | [Delivery](cd) | Prod canary verified 2026-11-03 |
-| Observability | Metrics, logs, traces and alert evaluation | [Observability](observability) | Prod captures recorded; external alert delivery disabled |
+| Observability | Metrics, logs, traces and alert evaluation | [Observability](deployment-observability) | Prod captures recorded; external alert delivery disabled |
 | Security and secrets | Doppler, External Secrets and service authorization | [Security](security) | Implemented; secret delivery and mesh authorization captured; feature-API rate limit pending |
 
 ## Limits and scope

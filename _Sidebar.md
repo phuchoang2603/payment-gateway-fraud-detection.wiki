@@ -26,18 +26,16 @@
 
 *   [Agents](agents)
 *   [Inference](inference)
-*   [Policy (novel idea 1)](novel-1-jev-policy)
-*   [Custom Go ADK runtime (novel idea 2)](novel-2-go-adk-runtime)
+*   [Policy](policy)
 *   [Agent gateway](gateway)
 *   [RAG](rag)
-*   [Scaling](scaling)
-*   [Langfuse](langfuse)
+*   [Observability](llm-observability)
 
 **Deployment**
 
 *   [CI, validation and verification](ci)
 *   [Infrastructure and IaC](infra)
 *   [Docker, CD and canary deployment](cd)
-*   [Observability](observability)
+*   [Observability](deployment-observability)
 *   [Security and secrets](security)
 *   [Domains, HTTPS, gateways and mesh](networking)
