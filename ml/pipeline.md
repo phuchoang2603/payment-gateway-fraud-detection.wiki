@@ -10,7 +10,7 @@
 
 ## Training pipeline
 
-Every step runs `python -m risk_model.steps <step>` in the `ml` image, so the [notebook](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/69660245d9bd64ed524504b6e4414a486a1fbeda/src/ml/notebooks/payment_risk_exploration.ipynb) calls the same functions.
+Every step runs `python -m risk_model.steps <step>` in the `ml` image, so the [notebook](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/fa3248eed48c39016e50ae0b3ddde6cb778c22f7/src/ml/notebooks/payment_risk_exploration.ipynb) calls the same functions.
 
 | Step | Does |
 |---|---|
