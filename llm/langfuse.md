@@ -1,6 +1,6 @@
 # Langfuse
 
-Self-hosted Langfuse v4 (4.72.0, chart 2.2.0) in `llm`, on the shared ClickHouse, behind the platform's Dex proxy ([`langfuse.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/60440bba06288ed5a2a48e0373bff0016bb3ac4f/infra/charts/llm-platform/templates/langfuse.yaml)). It holds the agents' prompts and their A/B tests, and their traces.
+Self-hosted Langfuse v4 (4.72.0, chart 2.2.0) in `llm`, on the shared ClickHouse, behind the platform's Dex proxy ([`langfuse.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b7686ee4a01f2a64f71b52d6163f79d0a2c804ef/infra/charts/llm-platform/templates/langfuse.yaml)). It holds the agents' prompts and their A/B tests, and their traces.
 
 ## Traces
 
@@ -14,7 +14,7 @@ The earlier risk scoring conversation also records both MCP tools between model 
 
 ## Prompts
 
-Each agent's system prompt is the Langfuse prompt `<agent>-system-prompt`. Its `production` label is what agents use; the release catalog job only creates a prompt that does not exist yet, from [`files/prompts/<agent>.md`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/60440bba06288ed5a2a48e0373bff0016bb3ac4f/infra/charts/llm-platform/files/prompts), so edits made in Langfuse are kept. The [runtime note](custom-go-adk-runtime) describes prompt caching and includes the dev prompt-version evidence.
+Each agent's system prompt is the Langfuse prompt `<agent>-system-prompt`. Its `production` label is what agents use; the release catalog job only creates a prompt that does not exist yet, from [`files/prompts/<agent>.md`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b7686ee4a01f2a64f71b52d6163f79d0a2c804ef/infra/charts/llm-platform/files/prompts), so edits made in Langfuse are kept. The [runtime note](custom-go-adk-runtime) describes prompt caching and includes the dev prompt-version evidence.
 
 The Langfuse prompt `risk-agent-system-prompt` was published as `production` version 3 and `variant-b` as version 4; the catalog seeds only missing prompts, so an existing prompt needs new versions in Langfuse. The 2026-11-05 06:04 UTC retry used version 3: trace `4b62897784005dc59bf0c00aced8cdcf` links all three risk model calls to that prompt version.
 
