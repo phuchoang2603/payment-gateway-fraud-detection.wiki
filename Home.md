@@ -22,7 +22,7 @@ The source combines a hot merchant receiving roughly half of purchases with mill
 | Fraud label | Linked attempt and label source | Fraud outcome with separate availability time |
 | Feature snapshot | Integration, customer or payment-method key, timestamp | Daily and streaming history used for scoring |
 
-Wire schemas: [payments](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b7686ee4a01f2a64f71b52d6163f79d0a2c804ef/contracts/payments/v1) · [fraud](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b7686ee4a01f2a64f71b52d6163f79d0a2c804ef/contracts/fraud/v1). Data contracts: [events](historical-payments-payment-events) · [labels](historical-payments-fraud-labels). Physical tables and relationships: [storage schemas](storage#schemas-and-naming).
+Wire schemas: [payments](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/contracts/payments/v1) · [fraud](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/contracts/fraud/v1). Data contracts: [events](historical-payments-payment-events) · [labels](historical-payments-fraud-labels). Physical tables and relationships: [storage schemas](storage#schemas-and-naming).
 
 ## Architecture
 
@@ -113,7 +113,7 @@ Only Edge `/checkout/*` is publicly routed. Internal APIs are ClusterIP-only beh
 
 Status of each capability, grouped like the course rubric. **Done** means implemented and exercised with recorded results on the linked page; **in progress** means implementation is under review; **planned** means designed but not built. Course tools are replaced by platform equivalents where noted (Argo Workflows for Airflow, OpenMetadata for DataHub, Kubeflow Model Registry for MLflow, GitHub Actions for Jenkins).
 
-Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b7686ee4a01f2a64f71b52d6163f79d0a2c804ef/openspec/changes); finished changes are archived there.
+Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/openspec/changes); finished changes are archived there.
 
 ### Data platform
 

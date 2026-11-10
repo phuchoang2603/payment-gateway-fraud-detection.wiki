@@ -4,7 +4,7 @@ The platform owns VictoriaMetrics, VictoriaLogs, VictoriaTraces and Grafana. App
 
 ## Collection and signals
 
-Six Go services export metrics and traces through [`shared/observe`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b7686ee4a01f2a64f71b52d6163f79d0a2c804ef/src/payment-gateway/shared/observe) over OTLP/HTTP. JSON stdout logs carry active `trace_id`/`span_id` fields for correlation. [Chart telemetry values](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b7686ee4a01f2a64f71b52d6163f79d0a2c804ef/infra/charts/payment-gateway/values.yaml) configure the shared agents, export intervals and sampling; the binaries default to disabled.
+Six Go services export metrics and traces through [`shared/observe`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/src/payment-gateway/shared/observe) over OTLP/HTTP. JSON stdout logs carry active `trace_id`/`span_id` fields for correlation. [Chart telemetry values](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/infra/charts/payment-gateway/values.yaml) configure the shared agents, export intervals and sampling; the binaries default to disabled.
 
 | Signal | What it measures |
 |---|---|
@@ -14,7 +14,7 @@ Six Go services export metrics and traces through [`shared/observe`](https://git
 | Kafka / Flink | Broker replication, consumer lag, running jobs and checkpoint failures through native exporters |
 | Workflow / Spark / Rollout | Shared controller signals and pod state; no executor-level Spark instrumentation |
 
-Fraud's [Feast adapter](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b7686ee4a01f2a64f71b52d6163f79d0a2c804ef/src/payment-gateway/fraud/internal/adapters/feast/client.go) retrieves features; Triton calls record `fraud.model.calls`, `fraud.model.status` and `fraud.model.enforced`, with the model version and score attached to the assessment.
+Fraud's [Feast adapter](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/src/payment-gateway/fraud/internal/adapters/feast/client.go) retrieves features; Triton calls record `fraud.model.calls`, `fraud.model.status` and `fraud.model.enforced`, with the model version and score attached to the assessment.
 
 Trace context crosses gRPC and the Debezium event header into notifier retries. Bounded export queues/timeouts keep payment readiness and processing independent of telemetry availability. Spans exclude bodies, query strings, token-bearing paths and sensitive headers; metric labels exclude payment/customer/event IDs.
 
@@ -28,7 +28,7 @@ Filtering VictoriaLogs by that exact trace ID returns two request log entries. T
 
 ## Dashboards and alerts
 
-[Gateway dashboards](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b7686ee4a01f2a64f71b52d6163f79d0a2c804ef/infra/charts/payment-gateway/dashboards) and [monitoring rules](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b7686ee4a01f2a64f71b52d6163f79d0a2c804ef/infra/charts/payment-gateway/templates/monitoring.yaml) cover service operations and canary health. [Data dashboards](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b7686ee4a01f2a64f71b52d6163f79d0a2c804ef/infra/charts/data-pipelines/dashboards) cover Kafka/Flink and job state. Grafana discovers their labelled ConfigMaps; VMAgent/VMAlert select application namespaces.
+[Gateway dashboards](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/infra/charts/payment-gateway/dashboards) and [monitoring rules](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/infra/charts/payment-gateway/templates/monitoring.yaml) cover service operations and canary health. [Data dashboards](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/infra/charts/data-pipelines/dashboards) cover Kafka/Flink and job state. Grafana discovers their labelled ConfigMaps; VMAgent/VMAlert select application namespaces.
 
 The gateway dashboard captures the fault spike and healthy retry over 16:45–18:20 UTC on 2026-11-03. Repeated `edge` legends represent separate series; candidate `787688ff9d` was rejected at 7.2% errors, then passed all three canary stages on retry.
 
@@ -50,7 +50,7 @@ Grafana Explore retains firing samples for `EdgeRolloutDegraded` during the abor
 
 vLLM, the endpoint picker, agentgateway, `rag-api` and `risk-serving` expose metrics scraped by the platform's vmagent into VictoriaMetrics. Agent traces and prompt versions go directly to [Langfuse](langfuse); the [custom runtime](custom-go-adk-runtime) implements prompt selection and trace linkage. Agentgateway exports metrics but no traces. These LLM sources export natively without an OpenTelemetry Collector.
 
-Scrape configuration: [`infra/charts/llm-platform/templates/scrape.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b7686ee4a01f2a64f71b52d6163f79d0a2c804ef/infra/charts/llm-platform/templates/scrape.yaml) and the `VMPodScrape` in [`infra/charts/rag-pipeline/templates/api.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b7686ee4a01f2a64f71b52d6163f79d0a2c804ef/infra/charts/rag-pipeline/templates/api.yaml). The queries below run in Explore; the agent-facing ones are also on the [LLM dashboard](#llm-dashboard).
+Scrape configuration: [`infra/charts/llm-platform/templates/scrape.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/infra/charts/llm-platform/templates/scrape.yaml) and the `VMPodScrape` in [`infra/charts/rag-pipeline/templates/api.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/infra/charts/rag-pipeline/templates/api.yaml). The queries below run in Explore; the agent-facing ones are also on the [LLM dashboard](#llm-dashboard).
 
 | What | Metric |
 |---|---|
@@ -68,6 +68,6 @@ The risk server exports `risk_mcp_tool_calls_total{tool,outcome}`, `risk_tool_la
 
 ### LLM dashboard
 
-The "LLM agents" dashboard ([`files/dashboards/llm-agents.json`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b7686ee4a01f2a64f71b52d6163f79d0a2c804ef/infra/charts/llm-platform/files/dashboards/llm-agents.json)) shows A2A calls and failures per agent route, MCP tool calls by outcome, screen route calls, guard checks and screen latency, and the model's tokens, time to first token and round-trip. Its MCP panels count the knowledge and risk servers, and a Risk tool row shows the tool's mean and p95 latency, the feature view statuses, and an Autoscaling row with the KEDA replicas of both MCP servers and the agent worker pool. The ConfigMap carries the `grafana_folder` annotation from `dashboards.folder`, so the dashboard lands in the `LLM` folder like the other components' dashboards. On dev, `score_payment_risk` read 1.04 s mean and 4.63 s p95 over the 3 hours shown, every feature view `available`, and 2 replicas for both MCP servers:
+The "LLM agents" dashboard ([`files/dashboards/llm-agents.json`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/infra/charts/llm-platform/files/dashboards/llm-agents.json)) shows A2A calls and failures per agent route, MCP tool calls by outcome, screen route calls, guard checks and screen latency, and the model's tokens, time to first token and round-trip. Its MCP panels count the knowledge and risk servers, and a Risk tool row shows the tool's mean and p95 latency, the feature view statuses, and an Autoscaling row with the KEDA replicas of both MCP servers and the agent worker pool. The ConfigMap carries the `grafana_folder` annotation from `dashboards.folder`, so the dashboard lands in the `LLM` folder like the other components' dashboards. On dev, `score_payment_risk` read 1.04 s mean and 4.63 s p95 over the 3 hours shown, every feature view `available`, and 2 replicas for both MCP servers:
 
 ![Grafana, LLM folder: LLM agents with the Risk tool row, latency, feature views by status and MCP server replicas](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/deployment/images/llm-risk-tools.png)

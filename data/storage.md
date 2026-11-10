@@ -48,7 +48,7 @@ Kafka offsets are derived from the Bronze rows themselves, not from snapshot met
 
 ### Implementation references
 
-Catalog/session setup: [`spark.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b7686ee4a01f2a64f71b52d6163f79d0a2c804ef/src/data-pipeline/batch/batch/spark.py). Table properties and branch writes: [`lakehouse.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b7686ee4a01f2a64f71b52d6163f79d0a2c804ef/src/data-pipeline/batch/batch/lakehouse.py). Maintenance: [`maintenance.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b7686ee4a01f2a64f71b52d6163f79d0a2c804ef/src/data-pipeline/batch/batch/maintenance.py). Mart DDL/build: [`gold/sql/marts`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b7686ee4a01f2a64f71b52d6163f79d0a2c804ef/src/data-pipeline/batch/batch/gold/sql/marts), [`gold/marts.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b7686ee4a01f2a64f71b52d6163f79d0a2c804ef/src/data-pipeline/batch/batch/gold/marts.py). Spark merges evolving Parquet schemas and deduplicates canonical events by `event_id` before writing Silver.
+Catalog/session setup: [`spark.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/src/data-pipeline/batch/batch/spark.py). Table properties and branch writes: [`lakehouse.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/src/data-pipeline/batch/batch/lakehouse.py). Maintenance: [`maintenance.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/src/data-pipeline/batch/batch/maintenance.py). Mart DDL/build: [`gold/sql/marts`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/src/data-pipeline/batch/batch/gold/sql/marts), [`gold/marts.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/src/data-pipeline/batch/batch/gold/marts.py). Spark merges evolving Parquet schemas and deduplicates canonical events by `event_id` before writing Silver.
 
 ### Write distribution
 
@@ -88,7 +88,7 @@ flowchart LR
 
 ### Warehouse indexing
 
-DP3 builds two native MergeTree marts in the ClickHouse `marts` database ([DDL](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b7686ee4a01f2a64f71b52d6163f79d0a2c804ef/src/data-pipeline/batch/batch/gold/sql/marts)); every structure serves a named fixed query.
+DP3 builds two native MergeTree marts in the ClickHouse `marts` database ([DDL](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/src/data-pipeline/batch/batch/gold/sql/marts)); every structure serves a named fixed query.
 
 | Structure | Choice | Query it serves |
 |---|---|---|
@@ -133,7 +133,7 @@ The plans select **5,541 → 156 granules (97.18% fewer)** and **577 → 42 part
 
 ### Mart dashboards
 
-Three dashboards—payments overview, merchant drill-down and fraud outcomes—query the published `marts.*` tables. They ship from [`infra/charts/data-pipelines/dashboards`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b7686ee4a01f2a64f71b52d6163f79d0a2c804ef/infra/charts/data-pipelines/dashboards) as ConfigMaps labelled `grafana_dashboard: "1"`; the platform Grafana sidecar discovers them in `data`. They are consumers of the warehouse, not OpenMetadata catalog assets.
+Three dashboards—payments overview, merchant drill-down and fraud outcomes—query the published `marts.*` tables. They ship from [`infra/charts/data-pipelines/dashboards`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/infra/charts/data-pipelines/dashboards) as ConfigMaps labelled `grafana_dashboard: "1"`; the platform Grafana sidecar discovers them in `data`. They are consumers of the warehouse, not OpenMetadata catalog assets.
 
 The `ClickHouse marts` datasource (UID `clickhouse-marts`) uses the native endpoint `clickhouse.data.svc.cluster.local:9000`, default database `marts` and read-only user `grafana`. Doppler supplies `CLICKHOUSE_GRAFANA_PASSWORD` to both the ClickHouse chart and platform Grafana through External Secrets. The platform provides the ClickHouse datasource plugin and permits Grafana traffic to port 9000. The server profile permits `max_execution_time` up to 65 seconds for the plugin's 60-second request deadline plus five seconds.
 

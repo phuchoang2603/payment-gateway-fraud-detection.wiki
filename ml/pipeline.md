@@ -1,6 +1,6 @@
 # Pipeline
 
-**Status: dev runs done.** Three Kubeflow pipelines, all compiled from Git by `src/ml/pipelines/compile_pipelines.py` into the chart's `files/{dev,prod}` and deployed as a `Pipeline` and `PipelineVersion`. Dev runs the same chart as prod, compiled without node selectors and with smaller Spark sizes; the platform's `xgboost-gpu-distributed` runtime selects the local GPU there. Screenshots come from `kubeflow-dev.phuchoang.sbs`.
+**Status: dev runs done.** Three Kubeflow pipelines, all compiled from Git by `src/ml/pipelines/compile_pipelines.py` into the chart's `files/{dev,prod}` and deployed as a `Pipeline` and `PipelineVersion`. Dev runs the same chart as prod, compiled without node selectors and with smaller Spark sizes; the platform's `xgboost-gpu-distributed` runtime selects the local GPU there. Screenshots come from `kubeflow.phuchoang.sbs`.
 
 | Pipeline | Does | Started by |
 |---|---|---|
@@ -10,7 +10,7 @@
 
 ## Training pipeline
 
-Every step runs `python -m risk_model.steps <step>` in the `ml` image, so the [notebook](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/b7686ee4a01f2a64f71b52d6163f79d0a2c804ef/src/ml/notebooks/payment_risk_exploration.ipynb) calls the same functions.
+Every step runs `python -m risk_model.steps <step>` in the `ml` image, so the [notebook](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/src/ml/notebooks/payment_risk_exploration.ipynb) calls the same functions.
 
 | Step | Does |
 |---|---|
