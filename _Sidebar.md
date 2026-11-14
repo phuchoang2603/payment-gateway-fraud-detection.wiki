@@ -29,7 +29,8 @@
 *   [Gateway and Jev policy (novel)](gateway-and-jev-policy)
 *   [Custom Go ADK runtime (novel)](custom-go-adk-runtime)
 *   [RAG](rag)
-*   [Scaling](scaling)
+*   [Autoscaling and load test](scaling)
+*   [MCP releases](mcp-releases)
 *   [Langfuse](langfuse)
 
 **Deployment**

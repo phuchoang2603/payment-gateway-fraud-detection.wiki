@@ -22,7 +22,7 @@ The source combines a hot merchant receiving roughly half of purchases with mill
 | Fraud label | Linked attempt and label source | Fraud outcome with separate availability time |
 | Feature snapshot | Integration, customer or payment-method key, timestamp | Daily and streaming history used for scoring |
 
-Wire schemas: [payments](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/contracts/payments/v1) · [fraud](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/contracts/fraud/v1). Data contracts: [events](historical-payments-payment-events) · [labels](historical-payments-fraud-labels). Physical tables and relationships: [storage schemas](storage#schemas-and-naming).
+Wire schemas: [payments](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e6b6409cbb71cf7faecea87f31cfd7daf4b4ea0/contracts/payments/v1) · [fraud](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e6b6409cbb71cf7faecea87f31cfd7daf4b4ea0/contracts/fraud/v1). Data contracts: [events](historical-payments-payment-events) · [labels](historical-payments-fraud-labels). Physical tables and relationships: [storage schemas](storage#schemas-and-naming).
 
 ## Architecture
 
@@ -39,10 +39,10 @@ Wire schemas: [payments](https://github.com/phuchoang2603/payment-gateway-fraud-
 | Kafka, Debezium, Karapace | Outbox CDC, internal event transport, schema registry | Topics, registered schemas | Deployed |
 | Historical generator | Python; per-day synthetic history to object storage | Immutable datasets v18 (dev), v19 (prod) | Deployed |
 | Live simulator | Python; current-time gateway traffic and labels | None | Deployed; runs as a bounded Job |
-| Data pipelines (DP1, `dp-pipeline`) | Spark on the Spark Operator: Bronze, then Silver, Gold features and ClickHouse marts; checks and lineage in OpenMetadata | Iceberg tables, ClickHouse marts, run reports | Running on prod (v19 backfill) |
-| Flink streaming features, Feast writer and server | Python; window features to Redis and `gold.feat_stream_*`, stream history replay, materialization | Checkpoints, Feast Redis, stream tables | Deployed in dev; enabled in prod |
-| Training and model serving | Kubeflow Pipelines, Katib, Trainer, Model Registry, Triton on the GPU ([training](training), [pipeline](pipeline), [drift](drift), [serving](serving)) | Training-set versions, registered models | Done on dev, including drift and A/B |
-| LLM and agent platform | vLLM on KServe, agentgateway, kagent agents on Agent Substrate, RAG pipeline and knowledge API ([LLM agents](agents)) | Feast pgvector and Iceberg knowledge chunks, Langfuse | Deployed in dev; further agents planned |
+| Data pipelines (DP1, `dp-pipeline`) | Spark on the Spark Operator: Bronze, then Silver, Gold features and ClickHouse marts; checks and lineage in OpenMetadata | Iceberg tables, ClickHouse marts, run reports | Recorded on prod (v19 backfill); prod is retired |
+| Flink streaming features, Feast writer and server | Python; window features to Redis and `gold.feat_stream_*`, stream history replay, materialization | Checkpoints, Feast Redis, stream tables | Evidence on dev; prod is retired |
+| Training and model serving | Kubeflow Pipelines, Katib, Trainer, Model Registry, Triton on the GPU ([training](training), [pipeline](pipeline), [drift](drift), [serving](serving)) | Training-set versions, registered models | Evidence on dev, including drift and A/B, from builds that registered v1 to v5; prod is retired. The current dev build serves a retrained v1 |
+| LLM and agent platform | vLLM on KServe, agentgateway, kagent agents on Agent Substrate, RAG pipeline and knowledge API ([LLM agents](agents)) | Feast pgvector and Iceberg knowledge chunks, Langfuse | Evidence on dev; prod is retired |
 
 ### Deployment view
 
@@ -75,9 +75,9 @@ flowchart TB
         FL["Flink window features"]
         FE["Feast writer and server"]
     end
-    subgraph ml["ml namespace (planned)"]
+    subgraph ml["ml namespace"]
         TR["Kubeflow training"]
-        KS["KServe model"]
+        KS["Triton model on KServe"]
     end
     M -->|"checkout snapshot"| E
     B -->|"synthetic card"| E
@@ -104,7 +104,7 @@ flowchart TB
     F -->|"feature lookup"| FE
     IC -->|"training data"| TR
     TR -->|"approved model"| KS
-    F -.->|"planned scoring"| KS
+    F -->|"model score"| KS
 ```
 
 Only Edge `/checkout/*` is publicly routed. Internal APIs are ClusterIP-only behind the Istio ambient mesh with service-account authorization; see [domains, HTTPS and mesh routing](networking). The marketplace context is in the [marketplace gateway note](https://github.com/phuchoang2603/refurbished-marketplace/blob/main/docs/ecommerce-fraud-gateway.md).
@@ -113,7 +113,7 @@ Only Edge `/checkout/*` is publicly routed. Internal APIs are ClusterIP-only beh
 
 Status of each capability, grouped like the course rubric. **Done** means implemented and exercised with recorded results on the linked page; **in progress** means implementation is under review; **planned** means designed but not built. Course tools are replaced by platform equivalents where noted (Argo Workflows for Airflow, OpenMetadata for DataHub, Kubeflow Model Registry for MLflow, GitHub Actions for Jenkins).
 
-Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/openspec/changes); finished changes are archived there.
+Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e6b6409cbb71cf7faecea87f31cfd7daf4b4ea0/openspec/changes); finished changes are archived there.
 
 ### Data platform
 
@@ -140,7 +140,7 @@ Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/paym
 | Model | Notebook baseline from the offline store, training pipeline, single-GPU training | [Training](training#notebook), [pipeline](pipeline#training-pipeline) | Done on dev |
 | Versioning | Model registry and incremental data versions | [Training](training#versions) | Done on dev; incremental rebuild pending |
 | Serving | KServe inference from the registry, rollback | [Serving](serving) | Done on dev |
-| Scoring | Go Fraud calling the model under a missing-feature policy | [Serving](serving) | Implemented |
+| Scoring | Go Fraud calling the model under a missing-feature policy; the risk MCP re-scores through the same predictor | [Serving](serving), [risk agent](agents#risk-agent) | Done on dev |
 | Autoscaling | KEDA on Triton queue time, scraped metrics and a Grafana dashboard | [Serving](serving#autoscaling-and-dashboard) | Done on dev |
 | A/B | Challenger model behind a waypoint route, stepwise weights gated by Argo Rollouts analysis, per-version panels | [Serving](serving#ab-experiment) | Done on dev |
 | Drift | Periodic drift comparison and retraining trigger | [Drift](drift) | Done on dev; thresholds uncalibrated |
@@ -151,10 +151,11 @@ Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/paym
 |---|---|---|---|
 | Inference | Qwen3.5-4B (FP8) chat, Qwen3-Embedding and the d3-edge decision model on vLLM through KServe, one shared GPU | [Inference](inference) | Done on dev; [benchmark](inference#benchmark) with FP8 KV cache kept |
 | Agent gateway | One gateway for models, MCP tools and REST APIs: per-client keys, rate and token limits, PII masking, Jev request screening, mesh-only access | [Gateway and Jev policy (novel)](gateway-and-jev-policy) | Done on dev |
-| Agents | Global model config; the `coordinator` entry agent behind the A2A gateway with `evidence-agent` (knowledge tools) and `risk-agent` as sub-agents; sandboxed on Agent Substrate with warm start and KEDA-scaled workers; registry | [Agents](agents) | Done on dev; risk prompt version 3 linked to the recorded trace |
-| Retrieval | RAG pipeline into Iceberg and a Feast pgvector store, governed in OpenMetadata; Web API by id and MCP tools, autoscaled by KEDA | [RAG](rag) | Done on dev |
+| Agents | Global model config; the `coordinator` entry agent behind the A2A gateway with `evidence-agent` (knowledge tools) and `risk-agent` as sub-agents; sandboxed on Agent Substrate with warm start and KEDA-scaled workers; registry | [Agents](agents) | Done on dev; a kagent UI chat transfers to `risk-agent`, which scores with `score_payment_risk` and cites a knowledge chunk |
+| Retrieval | RAG pipeline into Iceberg and a Feast pgvector store, governed in OpenMetadata; Web API by id and MCP tools | [RAG](rag) | Done on dev; chunks by id on `rag-api`, customer features by id on `risk-serving` |
+| Autoscaling and releases | KEDA on `rag-api`, `risk-serving` and the agent worker pool; blue-green MCP releases; Locust load test | [Autoscaling](scaling), [MCP releases](mcp-releases) | MCP servers and the worker pool done on dev; the pool scaled from 2 to 6 workers under 30 parallel conversations |
 | Prompt management | Prompts managed and versioned in Langfuse (seeded from Git); agents read them at each model call | [Langfuse](langfuse#prompts) | Done on dev |
-| A/B tests | Prompt A/B tests per agent in Langfuse, compared per version; LLM-version tests on prod | [Langfuse](langfuse#ab-tests) | Prompt tests done on dev; LLM versions planned for prod |
+| A/B tests | Prompt A/B tests per agent in Langfuse, compared per version | [Langfuse](langfuse#ab-tests) | Prompt, per-version model-setting and model-version (Qwen3-4B against Qwen3.5-4B) tests done on dev |
 | Agent tracing | Agent traces from kagent to Langfuse, linked to prompt versions; LLM, gateway and API metrics in VictoriaMetrics with a Grafana dashboard | [Langfuse](langfuse), [metrics](observability#llm-metrics) | Done on dev |
 | Custom agent runtime | Go ADK runtime with per-agent Langfuse prompts, conversation-stable variants and prompt-version trace linkage | [Custom Go ADK runtime (novel)](custom-go-adk-runtime) | Implemented on dev; startup and prompt-linkage evidence recorded, evaluation limits stated |
 | GPU scheduling | Kueue queueing for GPU training and serving workloads | [Agents](agents) | Planned |
@@ -168,9 +169,11 @@ Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/paym
 | Infrastructure and IaC | Cloud/VM provisioning, Talos bootstrap and shared operators | [Infrastructure](infra) | Platform-owned; prod provisioning run captured |
 | Docker, CD and canary deployment | Image optimization, test/build/deploy flow and guarded Edge promotion | [Delivery](cd) | Prod canary verified 2026-11-03 |
 | Observability | Metrics, logs, traces and alert evaluation | [Observability](observability) | Prod captures recorded; external alert delivery disabled |
-| Security and secrets | Doppler, External Secrets and service authorization | [Security](security) | Implemented; secret delivery and mesh authorization captured; feature-API rate limit pending |
+| Security and secrets | Doppler, External Secrets and service authorization | [Security](security) | Done; secret delivery and mesh authorization captured |
 
 ## Limits and scope
 
+*   Open gaps: KServe serves the model from the registry rather than inside the image; the Web API has no public HTTPS hostname; the training-set rebuild is not incremental; and the LLM-version A/B compares time windows, because the two chat models do not fit the dev GPU together.
+*   Prod (GCP) is retired; prod captures on these pages were recorded before that, and current evidence is from dev.
 *   Synthetic data cannot establish real-world fraud-model quality. Unlabelled drift measures distribution change, not accuracy.
 *   Real card custody, live processor connectivity, live money movement, settlement and reconciliation files, payouts and FX are out of scope. The gateway demonstrates PCI-oriented boundaries with synthetic data, not compliance.

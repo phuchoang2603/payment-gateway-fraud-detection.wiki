@@ -2,9 +2,9 @@
 
 The agents answer from a small knowledge base about the payment gateway: decline codes, risk policy, the payment lifecycle, the checkout API, fraud features and support guidance. A pipeline turns documents into embedded chunks in a feature store, and one service serves them as a Web API (by id) and as MCP tools (search and read). It never reads payment data.
 
-*   Code: [`src/llm`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/src/llm), a uv workspace: [`common`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/src/llm/common) (Feast store, gateway embedding client), [`rag_pipeline`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/src/llm/rag_pipeline) (corpus, chunking, validation, steps, OpenMetadata) and [`rag_serving`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/src/llm/rag_serving) (FastAPI + MCP).
-*   Deployment: [`infra/charts/rag-pipeline`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/infra/charts/rag-pipeline), application `rag-pipeline` (workflow in `data`, store and API in `llm`). Images `rag-pipeline` and `rag-serving`.
-*   Contract: [`contracts/data-products/knowledge-base`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/contracts/data-products/knowledge-base).
+*   Code: [`src/llm`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e6b6409cbb71cf7faecea87f31cfd7daf4b4ea0/src/llm), a uv workspace: [`common`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e6b6409cbb71cf7faecea87f31cfd7daf4b4ea0/src/llm/common) (Feast store, gateway embedding client), [`rag_pipeline`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e6b6409cbb71cf7faecea87f31cfd7daf4b4ea0/src/llm/rag_pipeline) (corpus, chunking, validation, steps, OpenMetadata) and [`rag_serving`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e6b6409cbb71cf7faecea87f31cfd7daf4b4ea0/src/llm/rag_serving) (FastAPI + MCP).
+*   Deployment: [`infra/charts/rag-pipeline`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e6b6409cbb71cf7faecea87f31cfd7daf4b4ea0/infra/charts/rag-pipeline), application `rag-pipeline` (workflow in `data`, store and API in `llm`). Images `rag-pipeline` and `rag-serving`.
+*   Contract: [`contracts/data-products/knowledge-base`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e6b6409cbb71cf7faecea87f31cfd7daf4b4ea0/contracts/data-products/knowledge-base).
 
 ## Pipeline
 
@@ -65,7 +65,7 @@ One FastAPI process serves both, so there is one deployment, one reader identity
 
 | Interface | Endpoint | Purpose |
 |---|---|---|
-| REST (`/v1`, routed as `/knowledge/v1` at the gateway) | `GET /v1/chunks/{chunk_id}` | The data-pull Web API: retrieval by id, with pydantic models and path validation; later also customer features by id |
+| REST (`/v1`, routed as `/knowledge/v1` at the gateway) | `GET /v1/chunks/{chunk_id}` | The data-pull Web API: retrieval by id, with pydantic models and path validation. Customer features by id are served by `risk-serving` ([scaling](scaling#customer-features-api)) |
 | MCP (`/mcp`, routed as `/mcp/knowledge`) | `search_knowledge(query, top_k, audience)`, `get_knowledge_chunk(chunk_id)` | The agents' tools. Search embeds the question through the gateway and runs the HNSW query; it exists only as a tool because its callers are agents |
 | Health | `/healthz` (liveness), `/readyz` (database reachable) | Kubernetes probes; readiness does not wait for a knowledge version, so the first deploy is not blocked by the pipeline |
 | Metrics | `/metrics` | REST requests by path and status, MCP tool calls by tool and outcome |
@@ -78,7 +78,7 @@ One FastAPI process serves both, so there is one deployment, one reader identity
 
 Both environments render an Argo Rollout with active and preview Services, readiness gating and a bounded pre-promotion MCP check. A PodDisruptionBudget keeps one replica available, and KEDA owns the desired count. Callers retain mesh identity through the fixed active Service.
 
-[`app.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/src/llm/rag_serving/fraud_rag_serving/app.py) implements async MCP tools with a shared `httpx.AsyncClient`, thread-offloaded Feast calls and locked lazy initialization. [`api.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/infra/charts/rag-pipeline/templates/api.yaml) owns blue-green release/readiness; [`mcp.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/infra/charts/llm-platform/templates/mcp.yaml) owns gateway routing. A failed candidate analysis retains the active revision; the shared blue-green gate and dev results are in [MCP servers](scaling#blue-green-releases). Alternate-backend failover is not implemented. The load test below measures request handling/scaling, not failed-rollout recovery.
+[`app.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e6b6409cbb71cf7faecea87f31cfd7daf4b4ea0/src/llm/rag_serving/fraud_rag_serving/app.py) implements async MCP tools with a shared `httpx.AsyncClient`, thread-offloaded Feast calls and locked lazy initialization. [`api.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e6b6409cbb71cf7faecea87f31cfd7daf4b4ea0/infra/charts/rag-pipeline/templates/api.yaml) owns blue-green release/readiness; [`mcp.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e6b6409cbb71cf7faecea87f31cfd7daf4b4ea0/infra/charts/llm-platform/templates/mcp.yaml) owns gateway routing. A failed candidate analysis retains the active revision; the gate and its dev results are on [MCP releases](mcp-releases).
 
 ### Checks through the gateway
 
@@ -86,20 +86,19 @@ Both environments render an Argo Rollout with active and preview Services, readi
 GET /knowledge/v1/chunks/decline-codes%23new-account-geo-mismatch  →  200 {"chunk_id": "decline-codes#new-account-geo-mismatch", "title": "Decline and reason-code glossary", ...}
 GET /knowledge/v1/chunks/decline-codes%23missing                   →  404 {"detail":"unknown chunk_id"}
 GET /knowledge/v1/chunks/not-a-chunk-id                            →  422 string_pattern_mismatch on path.chunk_id
-no key                                                             →  401
-160 requests at once with one client's key                         →  140 × 200, 20 × 429
 ```
 
-MCP discovery, authentication and mesh results are in the [gateway checks](gateway-and-jev-policy#checks-on-dev).
-
-### Load test, scaling and releases
-
-The Locust run, its service level, KEDA scale-out and blue-green dev captures of `rag-api` are in [Scaling](scaling).
+Authentication, rate limits, MCP discovery and mesh results are owned by the [gateway checks](gateway-and-jev-policy#checks-on-dev). Throughput, latency and KEDA scale-out are on [Autoscaling and load test](scaling), and blue-green releases on [MCP releases](mcp-releases).
 
 ### Tests
 
-[`src/llm/rag_serving/tests/test_service.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/d3c714186611bc39ba92667b9a7a0223603a6519/src/llm/rag_serving/tests/test_service.py) uses pytest fixtures and mocks for the store and the embedding client (a fake embedder counts gateway calls, the store functions are monkeypatched), and covers the REST paths (200, 404, 422), the MCP tools, validation before any gateway call, readiness, lazy loading, metrics and the app lifespan. The serving member enforces `--cov-fail-under=90`; in CI (Python CI run 41112821278, job `src/llm/rag_serving`, commit 724831f): 14 passed, 98.52% coverage.
+[`src/llm/rag_serving/tests/test_service.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e6b6409cbb71cf7faecea87f31cfd7daf4b4ea0/src/llm/rag_serving/tests/test_service.py) uses pytest fixtures and mocks for the store and the embedding client (a fake embedder counts gateway calls, the store functions are monkeypatched), and covers the REST paths (200, 404, 422), the MCP tools, validation before any gateway call, readiness, lazy loading, metrics and the app lifespan. The serving member enforces `--cov-fail-under=90`; coverage and mutation results are on [CI](ci#coverage-and-mutation-testing).
 
 ## CI/CD
 
 The `rag-pipeline` and `rag-serving` images use the shared [CI](ci) and [release flow](cd#release-flow). Argo CD reconciles the chart; Argo Workflows runs the knowledge pipeline ([recorded run](#a-complete-run-on-dev)).
+
+## Limits
+
+*   The Web API on `rag-api` serves chunks by id only; the customer features route is on `risk-serving`.
+*   Alternate-backend failover is not implemented.
