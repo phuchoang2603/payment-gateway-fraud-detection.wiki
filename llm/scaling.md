@@ -2,17 +2,17 @@
 
 Three workloads scale on KEDA. The two MCP servers are the agents' tools and the knowledge Web API; the worker pool runs the agents themselves.
 
-| Workload | Range | Metric and target | Proof |
-|---|---|---|---|
-| Knowledge API (`rag-api`) | 2 to 4 replicas | Combined REST and MCP request rate, 10 req/s per replica | [Locust run](#load-test-and-service-level), [scale-out](#knowledge-api-rag-api) |
-| Risk MCP (`risk-serving`) | 2 to 4 replicas | Tool-call rate, 5 calls/s per replica | [Scale-out](#risk-mcp-risk-serving) |
-| Agent workers (`llm-agents` WorkerPool) | 2 to 6 workers | Partly or fully booked workers, 0.7 per worker | [Thirty parallel conversations](#agent-worker-pool) |
+| Workload | Range | Metric and target |
+|---|---|---|
+| Knowledge API (`rag-api`) | 2 to 4 replicas | Combined REST and MCP request rate, 10 req/s per replica |
+| Risk MCP (`risk-serving`) | 2 to 4 replicas | Tool-call rate, 5 calls/s per replica |
+| Agent workers (`llm-agents` WorkerPool) | 2 to 6 workers | Partly or fully booked workers, 0.7 per worker |
 
 Model servers are not autoscaled: each environment has one GPU ([Inference](inference)). Agent conversations are Substrate actors, created on demand and suspended to zero when idle ([Agents](agents#sandbox-warm-start-and-autoscaling)). The coordinator and its sub-agents therefore scale as workers, not as per-agent replicas; the MCP server captures below show the KEDA mechanism on the tools they call. Releases of the two MCP servers are on [MCP releases](mcp-releases).
 
 ## Load test and service level
 
-[`src/llm/rag_serving/loadtest/locustfile.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e6b6409cbb71cf7faecea87f31cfd7daf4b4ea0/src/llm/rag_serving/loadtest/locustfile.py) requests chunks by id: 19 of 20 requests use real ids and 1 an unknown id that must return 404. It runs in the cluster as an on-demand Job, [`infra/charts/rag-pipeline/loadtest/job.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e6b6409cbb71cf7faecea87f31cfd7daf4b4ea0/infra/charts/rag-pipeline/loadtest/job.yaml), against `rag-api` directly as the `llm-benchmark` identity, so it measures the API rather than the gateway's per-client rate limit. The Job asks for 250m CPU and may burst; at 1 CPU it did not schedule on the full dev nodes. The run is 60 users for 5 minutes on 2026-11-05 at 05:36 UTC over 40 chunk ids; the full report is [`loadtest/knowledge-api-locust.html`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/main/docs/llm/loadtest/knowledge-api-locust.html).
+[`src/llm/rag_serving/loadtest/locustfile.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2fd2275474ffe9e6e724301af4e2e3dc7f2512df/src/llm/rag_serving/loadtest/locustfile.py) requests chunks by id: 19 of 20 requests use real ids and 1 an unknown id that must return 404. It runs in the cluster as an on-demand Job, [`infra/charts/rag-pipeline/loadtest/job.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2fd2275474ffe9e6e724301af4e2e3dc7f2512df/infra/charts/rag-pipeline/loadtest/job.yaml), against `rag-api` directly as the `llm-benchmark` identity, so it measures the API rather than the gateway's per-client rate limit. The Job asks for 250m CPU and may burst; at 1 CPU it did not schedule on the full dev nodes. The run is 60 users for 5 minutes on 2026-11-05 at 05:36 UTC over 40 chunk ids; the full report is [`loadtest/knowledge-api-locust.html`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/main/docs/llm/loadtest/knowledge-api-locust.html).
 
 ```text
 Name                       # reqs   # fails |  Avg  Min   Max  Med |  req/s
@@ -30,7 +30,7 @@ The service level for the chunk endpoint is p95 at or below 500 ms and no failed
 
 ### Customer features API
 
-[`src/llm/risk_serving/loadtest/locustfile.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e6b6409cbb71cf7faecea87f31cfd7daf4b4ea0/src/llm/risk_serving/loadtest/locustfile.py) calls `GET /v1/customers/{customer_id}/features` on `risk-serving` for 200 customers materialized into the dev Feast online store; 19 of 20 requests are valid and 1 omits `integration_id` and must return 422. The Job, [`features-loadtest.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e6b6409cbb71cf7faecea87f31cfd7daf4b4ea0/infra/charts/llm-platform/benchmark/features-loadtest.yaml), runs as `llm-benchmark` directly against `risk-serving`. Each request is one `get-online-features` call to the single Feast server replica, which has a 1 CPU limit. Two runs on 2026-11-11, 5 minutes each:
+[`src/llm/risk_serving/loadtest/locustfile.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2fd2275474ffe9e6e724301af4e2e3dc7f2512df/src/llm/risk_serving/loadtest/locustfile.py) calls `GET /v1/customers/{customer_id}/features` on `risk-serving` for 200 customers materialized into the dev Feast online store; 19 of 20 requests are valid and 1 omits `integration_id` and must return 422. The Job, [`features-loadtest.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2fd2275474ffe9e6e724301af4e2e3dc7f2512df/infra/charts/llm-platform/benchmark/features-loadtest.yaml), runs as `llm-benchmark` directly against `risk-serving`. Each request is one `get-online-features` call to the single Feast server replica, which has a 1 CPU limit. Two runs on 2026-11-11, 5 minutes each:
 
 | Users | Requests | Failures | Aggregate req/s | p50 | p95 | p99 |
 |---|---|---|---|---|---|---|
@@ -68,9 +68,7 @@ Risk's 5 calls/s target is above what one dev client generates, so the target wa
 | 05:33:05 | 0.430 / 0.5 | 4 (3) |
 | 05:34:06 | 0.442 / 0.5 | 4 (4) |
 
-The risk server was back to 2 replicas by 05:43. The panel before the worker pool was added shows this run alone:
-
-![Grafana: risk-serving desired and current replicas rise from 2 to 3 and 4 at 05:32 and stay at 4](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/llm/images/scale-risk-serving.png)
+The risk server was back to 2 replicas by 05:43.
 
 While the new pods started on the full node, two of them failed their liveness probe, which had no startup grace, and were restarted; the chart now gives the pod a startup probe like `rag-api`'s.
 

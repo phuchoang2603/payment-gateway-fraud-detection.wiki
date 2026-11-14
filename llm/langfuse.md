@@ -1,6 +1,6 @@
 # Langfuse
 
-Self-hosted Langfuse v4 (4.72.0, chart 2.2.0) in `llm`, on the shared ClickHouse, behind the platform's Dex proxy ([`langfuse.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e6b6409cbb71cf7faecea87f31cfd7daf4b4ea0/infra/charts/llm-platform/templates/langfuse.yaml)). It holds the agents' prompts and their A/B tests, and their traces.
+Self-hosted Langfuse v4 (4.72.0, chart 2.2.0) in `llm`, on the shared ClickHouse, behind the platform's Dex proxy ([`langfuse.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2fd2275474ffe9e6e724301af4e2e3dc7f2512df/infra/charts/llm-platform/templates/langfuse.yaml)). It holds the agents' prompts and their A/B tests, and their traces.
 
 ## Traces
 
@@ -14,22 +14,13 @@ The earlier risk scoring conversation also records both MCP tools between model 
 
 ## Prompts
 
-Each agent's system prompt is the Langfuse prompt `<agent>-system-prompt`. Its `production` label is what agents use; the release catalog job only creates a prompt that does not exist yet, from [`files/prompts/<agent>.md`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e6b6409cbb71cf7faecea87f31cfd7daf4b4ea0/infra/charts/llm-platform/files/prompts), so edits made in Langfuse are kept. The [runtime note](custom-go-adk-runtime) describes prompt caching and includes the dev prompt-version evidence.
+Each agent's system prompt is the Langfuse prompt `<agent>-system-prompt`. Its `production` label is what agents use; the release catalog job only creates a prompt that does not exist yet, from [`files/prompts/<agent>.md`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2fd2275474ffe9e6e724301af4e2e3dc7f2512df/infra/charts/llm-platform/files/prompts), so edits made in Langfuse are kept. The [runtime note](custom-go-adk-runtime) describes prompt caching and includes the dev prompt-version evidence.
 
 The Langfuse prompt `risk-agent-system-prompt` was published as `production` version 3 and `variant-b` as version 4; the catalog seeds only missing prompts, so an existing prompt needs new versions in Langfuse. The 2026-11-05 06:04 UTC retry used version 3: trace `4b62897784005dc59bf0c00aced8cdcf` links all three risk model calls to that prompt version.
 
 ## A/B tests
 
-A test is part of the prompt: the `production` version's config names the other label and the share of conversations it gets, for example `{"abTest": {"label": "variant-b", "share": 0.5}}`. The runtime hashes the prompt name and the conversation, so a conversation keeps its side for every model call, and each agent in it is split on its own. The trace is tagged with each tested agent's side (`evidence-agent:variant-b`), and every model call is linked to its version, so Langfuse compares the versions directly. Ending a test is a config edit in Langfuse; adopting the variant is moving the `production` label.
-
-The seeds give every agent a variant that adds one instruction to its prompt. The dev metrics view captured on 2026-11-05, with its “Past 30 days” filter, shows the current risk prompt labels alongside recorded generations:
-
-![Langfuse prompt metrics: risk-agent production v3 and variant-b v4, with latency, output tokens and generation counts](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/llm/images/langfuse-prompt-ab.png)
-
-| Prompt version | Label | Median latency | Median output tokens | Model calls |
-|---|---|---|---|---|
-| v3 | production | 6.824 s | 271 | 5 |
-| v4 | variant-b | 1 min 13 s | 337 | 2 |
+A test is part of the prompt: the `production` version's config names the other label and the share of conversations it gets, for example `{"abTest": {"label": "variant-b", "share": 0.5}}`. The runtime hashes the prompt name and the conversation, so a conversation keeps its side for every model call, and each agent in it is split on its own. The trace is tagged with each tested agent's side (`evidence-agent:variant-b`), and every model call is linked to its version, so Langfuse compares the versions directly. Ending a test is a config edit in Langfuse; adopting the variant is moving the `production` label. The seeds give every agent a variant that adds one instruction to its prompt.
 
 A version's config may also carry model settings, `{"model": {"temperature": 0.1, "topP": 0.5, "maxTokens": 160}}`, so a variant can differ by sampling as well as by text; a setting left out keeps the `ModelConfig`'s value. kagent's OpenAI path sends only the `ModelConfig`'s settings and ignores the request's generation config, so the runtime writes the chosen version's values through the pointers the model reads, for the settings the `ModelConfig` sets (temperature, topP and maxTokens). The runtime's tests check this against kagent's own model constructor. On dev, `risk-agent-system-prompt` v5 (`variant-b`) carries `{"model": {"temperature": 0.1, "topP": 0.5, "maxTokens": 384}}` against v3 (`production`) on the `ModelConfig`'s 0.7, 0.8 and 1024. Twelve conversations of the same question with varying amounts reached the model; the gateway saw 17 calls with the variant's settings, equal to the 17 v5 generations in Langfuse, and the rest with the baseline:
 
@@ -46,7 +37,7 @@ Langfuse's own metrics view for the prompt sums every run since the versions wer
 
 ### Model versions
 
-The chat model has an A/B candidate: Qwen3-4B-Instruct-2507 in FP8 (`qwen3-4b`) against the served Qwen3.5-4B in FP8 (`qwen35-4b`), the same size and precision, so the difference is the model generation. The candidate is the `models.candidate` block in the [`llm-platform` values](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e6b6409cbb71cf7faecea87f31cfd7daf4b4ea0/infra/charts/llm-platform/values.yaml) and a gateway backend weighted by `weight`. The two do not fit the dev GPU together: with the chat server cut to 0.36 of the card, vLLM's startup profiling left no memory for its cache and the pod crash-looped. On dev they take turns on the full `llm-gpu` claim with the same settings (0.72 of the card, 32k context, 32 sequences, FP8 KV cache); one is stopped while the other serves.
+The chat model has an A/B candidate: Qwen3-4B-Instruct-2507 in FP8 (`qwen3-4b`) against the served Qwen3.5-4B in FP8 (`qwen35-4b`), the same size and precision, so the difference is the model generation. The candidate is the `models.candidate` block in the [`llm-platform` values](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2fd2275474ffe9e6e724301af4e2e3dc7f2512df/infra/charts/llm-platform/values.yaml) and a gateway backend weighted by `weight`. The two do not fit the dev GPU together: with the chat server cut to 0.36 of the card, vLLM's startup profiling left no memory for its cache and the pod crash-looped. On dev they take turns on the full `llm-gpu` claim with the same settings (0.72 of the card, 32k context, 32 sequences, FP8 KV cache); one is stopped while the other serves.
 
 The weighted split is built and renders at 50/50, but the two servers could not run together, so this comparison is by time window and not a live traffic split: the Qwen3-4B run finished before the Qwen3.5-4B run began, and the route sent every request to whichever server was up. The same twelve conversations (six rounds of two, the question from the prompt test with varying amounts) ran in each window. Langfuse records the model the agent requests, `qwen35-4b` from the `ModelConfig` in both runs, so it cannot tell the windows apart by model. The model that answered is the gateway's `gen_ai_response_model` label, charted per window below; the windows do not overlap, and the gateway's counts, 37 and 69 model calls, equal Langfuse's counts for the same windows.
 

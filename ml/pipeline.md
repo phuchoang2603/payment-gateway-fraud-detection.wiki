@@ -6,11 +6,11 @@
 |---|---|---|
 | `payment-risk-training` | Builds the training set, fits, gates, registers and rolls out a version | The [drift](drift) check, or a manual run |
 | `payment-risk-rollout` | Serves any earlier gated version, for rollback | A manual run |
-| `payment-risk-promote` | Moves a challenger from 0 to a bounded share of traffic, gated by analysis ([serving](serving#ab-experiment)) | A manual run |
+| `payment-risk-promote` | Moves a challenger from 0 to a bounded share of traffic, gated by analysis ([analysis-gated promotion](analysis-gated-promotion#model-challenger)) | A manual run |
 
 ## Training pipeline
 
-Every step runs `python -m risk_model.steps <step>` in the `ml` image, so the [notebook](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e6b6409cbb71cf7faecea87f31cfd7daf4b4ea0/src/ml/notebooks/payment_risk_exploration.ipynb) calls the same functions.
+Every step runs `python -m risk_model.steps <step>` in the `ml` image, so the [notebook](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2fd2275474ffe9e6e724301af4e2e3dc7f2512df/src/ml/notebooks/payment_risk_exploration.ipynb) calls the same functions.
 
 | Step | Does |
 |---|---|

@@ -67,7 +67,7 @@ sequenceDiagram
 
 ## API and access
 
-[HTTP handlers](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e6b6409cbb71cf7faecea87f31cfd7daf4b4ea0/src/payment-gateway/edge/internal/transport) implement the API; [protobuf contracts](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e6b6409cbb71cf7faecea87f31cfd7daf4b4ea0/contracts/payments/v1) define internal requests and events.
+[HTTP handlers](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2fd2275474ffe9e6e724301af4e2e3dc7f2512df/src/payment-gateway/edge/internal/transport) implement the API; [protobuf contracts](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2fd2275474ffe9e6e724301af4e2e3dc7f2512df/contracts/payments/v1) define internal requests and events.
 
 | Operation | Authentication and behavior |
 |---|---|
@@ -80,7 +80,7 @@ Vault exposes metadata to Edge and fixture resolution only to the processor. Tok
 
 ## Routing and gateway
 
-The public checkout path uses Cloudflare Tunnel and an Istio Gateway API route; internal calls use the ambient service mesh. [Domains, HTTPS, gateways and the service mesh](networking) owns hostname configuration, TLS boundaries, routing, identities and verification. [Delivery](cd#edge-progressive-delivery) owns stable/canary rollout behavior.
+The public checkout path uses Cloudflare Tunnel and an Istio Gateway API route; internal calls use the ambient service mesh. [Domains, HTTPS, gateways and the service mesh](networking) owns hostname configuration, TLS boundaries, routing, identities and verification. [Analysis-gated promotion](analysis-gated-promotion#edge-checkout-canary) owns stable/canary rollout behavior.
 
 ## Consistency and recovery
 
@@ -92,6 +92,6 @@ A processor timeout means an unknown outcome. Recovery queries by the original o
 
 Notifier consumes `payments.events.v1`, deduplicates by event ID and retries signed `attempt.declined`, `payment.succeeded` and `payment.expired` deliveries. Receivers validate the HMAC-SHA256 signature and timestamp and deduplicate event IDs. Kafka or webhook outages do not block payment commits.
 
-[Prod acceptance on 2026-10-23](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e6b6409cbb71cf7faecea87f31cfd7daf4b4ea0/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md) exercised tokenization, approvals/declines, timeout recovery, signed webhooks, Redis fallback and CDC outage catch-up. That record predates the GCP migration.
+[Prod acceptance on 2026-10-23](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2fd2275474ffe9e6e724301af4e2e3dc7f2512df/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md) exercised tokenization, approvals/declines, timeout recovery, signed webhooks, Redis fallback and CDC outage catch-up. That record predates the GCP migration.
 
 The domain boundary is summarized on the [overview](Home#domain).

@@ -12,6 +12,7 @@
 *   [Storage](storage)
 *   [Orchestration and governance](orchestration-governance)
 *   [Write–audit–publish (novel)](write-audit-publish)
+*   [Cluster Autoscaler (novel)](cluster-autoscaler)
 
 **ML**
 
@@ -20,6 +21,8 @@
 *   [Pipeline](pipeline)
 *   [Drift](drift)
 *   [Serving](serving)
+*   [NVIDIA DRA GPU sharing (novel)](nvidia-dra)
+*   [Analysis-gated promotion (novel)](analysis-gated-promotion)
 *   [Background](background)
 
 **LLM**
@@ -37,7 +40,7 @@
 
 *   [CI, validation and verification](ci)
 *   [Infrastructure and IaC](infra)
-*   [Docker, CD and canary deployment](cd)
+*   [Docker and CD](cd)
 *   [Observability](observability)
 *   [Security and secrets](security)
 *   [Domains, HTTPS, gateways and mesh](networking)

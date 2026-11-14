@@ -22,7 +22,7 @@ The source combines a hot merchant receiving roughly half of purchases with mill
 | Fraud label | Linked attempt and label source | Fraud outcome with separate availability time |
 | Feature snapshot | Integration, customer or payment-method key, timestamp | Daily and streaming history used for scoring |
 
-Wire schemas: [payments](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e6b6409cbb71cf7faecea87f31cfd7daf4b4ea0/contracts/payments/v1) · [fraud](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e6b6409cbb71cf7faecea87f31cfd7daf4b4ea0/contracts/fraud/v1). Data contracts: [events](historical-payments-payment-events) · [labels](historical-payments-fraud-labels). Physical tables and relationships: [storage schemas](storage#schemas-and-naming).
+Wire schemas: [payments](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2fd2275474ffe9e6e724301af4e2e3dc7f2512df/contracts/payments/v1) · [fraud](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2fd2275474ffe9e6e724301af4e2e3dc7f2512df/contracts/fraud/v1). Data contracts: [events](historical-payments-payment-events) · [labels](historical-payments-fraud-labels). Physical tables and relationships: [storage schemas](storage#schemas-and-naming).
 
 ## Architecture
 
@@ -113,7 +113,7 @@ Only Edge `/checkout/*` is publicly routed. Internal APIs are ClusterIP-only beh
 
 Status of each capability, grouped like the course rubric. **Done** means implemented and exercised with recorded results on the linked page; **in progress** means implementation is under review; **planned** means designed but not built. Course tools are replaced by platform equivalents where noted (Argo Workflows for Airflow, OpenMetadata for DataHub, Kubeflow Model Registry for MLflow, GitHub Actions for Jenkins).
 
-Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9e6b6409cbb71cf7faecea87f31cfd7daf4b4ea0/openspec/changes); finished changes are archived there.
+Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/2fd2275474ffe9e6e724301af4e2e3dc7f2512df/openspec/changes); finished changes are archived there.
 
 ### Data platform
 
@@ -121,12 +121,11 @@ Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/paym
 |---|---|---|---|
 | Engineering fundamentals | Multi-stage Docker images and size comparison | [Docker images](cd#docker-images) | Done; Spark image 5.07 → 3.06 GB, streaming −25% compressed |
 | Offline generator | Skew, schema evolution, duplicates; ≥ 100 GB stored for Bronze ingestion | [Offline data](offline) | Done (v19: 133.5 GB) |
-| Online generator | Late arrivals and streaming duplicates | [Online data](online) | Done; see [evidence](online#late-too-late-and-duplicate-trace) |
+| Online generator | Late arrivals and streaming duplicates | [Online data](online) | Done |
 | Spark jobs | Baseline, skew, schema evolution, duplicates, integrated into pipelines | [Offline data](offline) | Done: AWS v19 run; skew timings, deduplication and schema-evolution comparisons on GCP, 2026-11-04 |
 | Flink jobs | Baseline, late arrivals, duplicates, windows, dead-letter topic; output ends at the feature journal topic | [Online data](online) | Done: local correctness, dev recovery, and a runtime check with a too-late input, a duplicate and late attempts |
 | Storage | Lakehouse compaction, partitioning, Z-order; ClickHouse warehouse indexing (`ORDER BY`, skip indexes) | [Storage](storage) | Done on v19: partitioning, write order, mart codecs and `EXPLAIN`; a Z-order run showed no file skipping at one file per day |
 | Orchestration | DP1 (raw → Bronze), then `dp-pipeline`: Silver, then Gold and the marts side by side, each layer with ingest, validate and publish stages; unchanged stages skipped | [Orchestration and governance](orchestration-governance) | Recorded AWS backfill 2025-10-29 to 2026-10-28 completed |
-| Data design notes | Audited multi-table lakehouse publication; shared live/historical feature engine and recoverable replay | [Write–audit–publish (novel)](write-audit-publish), [Historical replay](online#historical-replay) | Shared operators, isolated replay and catalog publication |
 | Incremental curation | Silver and Gold take a day range and overwrite only those days, so the daily run and a backfill are the same job; CI checks daily runs against one backfill for both | [Offline data](offline) | Verified in recorded AWS monthly backfill |
 | Governance | Lineage and validation for DP1–DP3 in the catalog | [Orchestration and governance](orchestration-governance) | Recorded AWS: source-to-marts lineage, 58 passing tests |
 | Schemas | SCD2 dimensions, `feat_` tables with `event_timestamp`/`created`, naming conventions, relationships | [Storage](storage#schemas-and-naming) | Done |
@@ -142,7 +141,7 @@ Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/paym
 | Serving | KServe inference from the registry, rollback | [Serving](serving) | Done on dev |
 | Scoring | Go Fraud calling the model under a missing-feature policy; the risk MCP re-scores through the same predictor | [Serving](serving), [risk agent](agents#risk-agent) | Done on dev |
 | Autoscaling | KEDA on Triton queue time, scraped metrics and a Grafana dashboard | [Serving](serving#autoscaling-and-dashboard) | Done on dev |
-| A/B | Challenger model behind a waypoint route, stepwise weights gated by Argo Rollouts analysis, per-version panels | [Serving](serving#ab-experiment) | Done on dev |
+| A/B | Challenger model behind a waypoint route, stepwise weights gated by Argo Rollouts analysis, per-version panels | [Analysis-gated promotion (novel)](analysis-gated-promotion#model-challenger) | Done on dev |
 | Drift | Periodic drift comparison and retraining trigger | [Drift](drift) | Done on dev; thresholds uncalibrated |
 
 ### LLM and agent platform
@@ -157,9 +156,23 @@ Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/paym
 | Prompt management | Prompts managed and versioned in Langfuse (seeded from Git); agents read them at each model call | [Langfuse](langfuse#prompts) | Done on dev |
 | A/B tests | Prompt A/B tests per agent in Langfuse, compared per version | [Langfuse](langfuse#ab-tests) | Prompt, per-version model-setting and model-version (Qwen3-4B against Qwen3.5-4B) tests done on dev |
 | Agent tracing | Agent traces from kagent to Langfuse, linked to prompt versions; LLM, gateway and API metrics in VictoriaMetrics with a Grafana dashboard | [Langfuse](langfuse), [metrics](observability#llm-metrics) | Done on dev |
-| Custom agent runtime | Go ADK runtime with per-agent Langfuse prompts, conversation-stable variants and prompt-version trace linkage | [Custom Go ADK runtime (novel)](custom-go-adk-runtime) | Implemented on dev; startup and prompt-linkage evidence recorded, evaluation limits stated |
+| Refunds | Full and partial refunds of a succeeded payment in the gateway: idempotent per request, capped at the paid amount, one ledger event per refund and a signed `payment.refunded` delivery | [Payment gateway](architecture) | Planned |
+| Refund agent | An agent tool that drafts a refund from a payment's history and risk decision; an analyst approves it before the gateway runs it, and the Jev screen keeps blocking direct refund requests to the read-only agents | [Agents](agents) | Planned |
 | GPU scheduling | Kueue queueing for GPU training and serving workloads | [Agents](agents) | Planned |
 | Model loading | Pinned revisions in the KServe local model cache, loaded with InstantTensor | [Inference](inference) | Done on dev |
+
+### Novel ideas
+
+Tools and techniques beyond the course, by rubric sheet.
+
+| Rubric sheet | Idea | Result |
+|---|---|---|
+| Data platform | [Write–audit–publish](write-audit-publish): candidate Iceberg snapshots on an audit branch, checked in ClickHouse, then published together through the catalog | GCP backfill: 15 of 15 tasks, checks before each publication |
+| Data platform | [Cluster Autoscaler for batch and streaming](cluster-autoscaler): generator shards, Spark executors and Flink TaskManagers on a Spot group that grows from zero for Pending pods and drains when idle | Spot 0 → 4 → 0 nodes around a generator run; v19 generator (133.5 GB), October backfill and the 23-unit history replay on Spot nodes |
+| ML platform | [NVIDIA DRA GPU sharing](nvidia-dra): resource claims put three vLLM servers on one card, and Triton with its training jobs on another | Triton Ready while a TrainJob finished on the same claim; three model servers reserving one claim |
+| ML platform | [Analysis-gated promotion](analysis-gated-promotion): the checkout canary and the model challenger move traffic only after live-metric analysis passes | Prod: faulty Edge build rejected, retry promoted; dev: two model promotions aborted, the third promoted v4 |
+| LLM and agents | [Gateway and Jev policy](gateway-and-jev-policy): one agentgateway for models, tools and APIs, with keys, limits, PII masking and screening by a decision model | Route, key, limit and screening checks on dev |
+| LLM and agents | [Custom Go ADK runtime](custom-go-adk-runtime): Langfuse prompts per agent, conversation-stable A/B variants with their own sampling, prompt-version trace links | Six of six cold conversations accepted; model calls linked to prompt versions |
 
 ### Delivery and operations
 
@@ -167,7 +180,7 @@ Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/paym
 |---|---|---|---|
 | CI, validation and verification | Coverage, boundary tests, changed-code mutation tests, property tests and load tests | [CI](ci) | Coverage and mutation results listed |
 | Infrastructure and IaC | Cloud/VM provisioning, Talos bootstrap and shared operators | [Infrastructure](infra) | Platform-owned; prod provisioning run captured |
-| Docker, CD and canary deployment | Image optimization, test/build/deploy flow and guarded Edge promotion | [Delivery](cd) | Prod canary verified 2026-11-03 |
+| Docker and CD | Image optimization, test/build/deploy flow and guarded Edge promotion | [Delivery](cd), [Edge canary](analysis-gated-promotion#edge-checkout-canary) | Prod canary verified 2026-11-03 |
 | Observability | Metrics, logs, traces and alert evaluation | [Observability](observability) | Prod captures recorded; external alert delivery disabled |
 | Security and secrets | Doppler, External Secrets and service authorization | [Security](security) | Done; secret delivery and mesh authorization captured |
 
