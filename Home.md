@@ -22,7 +22,7 @@ The source combines a hot merchant receiving roughly half of purchases with mill
 | Fraud label | Linked attempt and label source | Fraud outcome with separate availability time |
 | Feature snapshot | Integration, customer or payment-method key, timestamp | Daily and streaming history used for scoring |
 
-Wire schemas: [payments](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9327378be46203a85ebe1b11cb184d27611474a6/contracts/payments/v1) · [fraud](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9327378be46203a85ebe1b11cb184d27611474a6/contracts/fraud/v1). Data contracts: [events](historical-payments-payment-events) · [labels](historical-payments-fraud-labels). Physical tables and relationships: [storage schemas](storage#schemas-and-naming).
+Wire schemas: [payments](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4fda13d32ec9dd51a6450347dd22527dcd1f3031/contracts/payments/v1) · [fraud](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4fda13d32ec9dd51a6450347dd22527dcd1f3031/contracts/fraud/v1). Data contracts: [events](historical-payments-payment-events) · [labels](historical-payments-fraud-labels). Physical tables and relationships: [storage schemas](storage#schemas-and-naming).
 
 ## Architecture
 
@@ -36,7 +36,7 @@ Wire schemas: [payments](https://github.com/phuchoang2603/payment-gateway-fraud-
 | Processor simulator | Go; simulated sales with configurable latency and lost responses | Operation results | Deployed |
 | Notifier | Go; signed, deduplicated webhooks with retries | Inbox, deliveries, retry state | Deployed |
 | Fraud | Go; validates inputs, applies the rules policy, retrieves features, scores with the model | Policy and decision metadata, assessments | Deployed |
-| Kafka, Debezium, Karapace | Outbox CDC, internal event transport, schema registry | Topics, registered schemas | Deployed |
+| Kafka, Debezium | Outbox CDC, internal event transport | Topics | Deployed |
 | Historical generator | Python; per-day synthetic history to object storage | Immutable datasets v18 (dev), v19 (prod) | Deployed |
 | Live simulator | Python; current-time gateway traffic and labels | None | Deployed; runs as a bounded Job |
 | Data pipelines (DP1, `dp-pipeline`) | Spark on the Spark Operator: Bronze, then Silver, Gold features and ClickHouse marts; checks and lineage in OpenMetadata | Iceberg tables, ClickHouse marts, run reports | Recorded on prod (v19 backfill); prod is retired |
@@ -113,7 +113,7 @@ Only Edge `/checkout/*` and the data-pull Web API (`knowledge.phuchoang.sbs`, `c
 
 Status of each capability, grouped like the course rubric. **Done** means implemented and exercised with recorded results on the linked page; **in progress** means implementation is under review; **planned** means designed but not built. Course tools are replaced by platform equivalents where noted (Argo Workflows for Airflow, OpenMetadata for DataHub, Kubeflow Model Registry for MLflow, GitHub Actions for Jenkins).
 
-Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/9327378be46203a85ebe1b11cb184d27611474a6/openspec/changes); finished changes are archived there.
+Open work is planned in [OpenSpec changes](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4fda13d32ec9dd51a6450347dd22527dcd1f3031/openspec/changes); finished changes are archived there.
 
 ### Data platform
 
