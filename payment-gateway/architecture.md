@@ -67,7 +67,7 @@ sequenceDiagram
 
 ## API and access
 
-[HTTP handlers](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4fda13d32ec9dd51a6450347dd22527dcd1f3031/src/payment-gateway/edge/internal/transport) implement the API; [protobuf contracts](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4fda13d32ec9dd51a6450347dd22527dcd1f3031/contracts/payments/v1) define internal requests and events.
+[HTTP handlers](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4b04aee2df9c8315b34eeb94411fe21c85c7e789/src/payment-gateway/edge/internal/transport) implement the API; [protobuf contracts](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4b04aee2df9c8315b34eeb94411fe21c85c7e789/contracts/payments/v1) define internal requests and events.
 
 | Operation | Authentication and behavior |
 |---|---|
@@ -92,6 +92,6 @@ A processor timeout means an unknown outcome. Recovery queries by the original o
 
 Notifier consumes `payments.events.v1`, deduplicates by event ID and retries signed `attempt.declined`, `payment.succeeded` and `payment.expired` deliveries. Receivers validate the HMAC-SHA256 signature and timestamp and deduplicate event IDs. Kafka or webhook outages do not block payment commits.
 
-[Prod acceptance on 2026-10-23](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4fda13d32ec9dd51a6450347dd22527dcd1f3031/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md) exercised tokenization, approvals/declines, timeout recovery, signed webhooks, Redis fallback and CDC outage catch-up. That record predates the GCP migration.
+[Prod acceptance on 2026-10-23](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/4b04aee2df9c8315b34eeb94411fe21c85c7e789/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md) exercised tokenization, approvals/declines, timeout recovery, signed webhooks, Redis fallback and CDC outage catch-up. That record predates the GCP migration.
 
 The domain boundary is summarized on the [overview](Home#domain).
