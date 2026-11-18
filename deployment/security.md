@@ -2,13 +2,13 @@
 
 ## Central secret delivery
 
-Doppler → External Secrets → Kubernetes Secret → workload `secretKeyRef`. Credentials stay in Doppler; endpoints, bucket names and other nonsecret settings stay in [chart values](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c2507ec32ed179a4eb8d34d42fae0b7f114f9741/infra/charts).
+Doppler → External Secrets → Kubernetes Secret → workload `secretKeyRef`. Credentials stay in Doppler; endpoints, bucket names and other nonsecret settings stay in [chart values](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/infra/charts).
 
 | Configuration | Source |
 |---|---|
 | `gateway-doppler` store, project `payment-gateway-fraud-detection`, configs `dev` / `prd` | Platform-owned `ClusterSecretStore` in [`talos-proxmox` external-secrets](https://github.com/phuchoang2603/talos-proxmox/tree/main/terraform/platform), authenticating with `kube-system/gateway-doppler-token` |
-| Database, Redis, encryption, integration and object-storage key mappings | [Gateway ExternalSecrets](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c2507ec32ed179a4eb8d34d42fae0b7f114f9741/infra/charts/payment-gateway/templates/external-secrets.yaml), [database secrets](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c2507ec32ed179a4eb8d34d42fae0b7f114f9741/infra/charts/payment-gateway/templates/database-external-secrets.yaml), [service values](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c2507ec32ed179a4eb8d34d42fae0b7f114f9741/infra/charts/payment-gateway/values.yaml) |
-| LLM/RAG client keys and backing-service credentials | [LLM chart](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c2507ec32ed179a4eb8d34d42fae0b7f114f9741/infra/charts/llm-platform), [RAG chart](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c2507ec32ed179a4eb8d34d42fae0b7f114f9741/infra/charts/rag-pipeline) |
+| Database, Redis, encryption, integration and object-storage key mappings | [Gateway ExternalSecrets](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/infra/charts/payment-gateway/templates/external-secrets.yaml), [database secrets](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/infra/charts/payment-gateway/templates/database-external-secrets.yaml), [service values](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/infra/charts/payment-gateway/values.yaml) |
+| LLM/RAG client keys and backing-service credentials | [LLM chart](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/infra/charts/llm-platform), [RAG chart](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/infra/charts/rag-pipeline) |
 
 The platform provisions the `gateway-doppler` store and its `kube-system/gateway-doppler-token` from a read-only token for the environment; this repo consumes the store and no longer bootstraps a token. The store restricts eligible namespaces. After rotation, restart affected workloads so environment variables refresh, using a new Edge Rollout revision when its environment changes.
 
@@ -20,8 +20,8 @@ On 2026-11-04, all 20 gateway ExternalSecrets reported `SecretSynced`, `Ready=Tr
 
 ## Access boundaries
 
-*   [Istio policies](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c2507ec32ed179a4eb8d34d42fae0b7f114f9741/infra/charts/payment-gateway/templates/mesh.yaml) enforce strict mTLS and service-account authorization. Vault admits Edge on port 8000 and processor resolution on 8001.
-*   [Network policies](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c2507ec32ed179a4eb8d34d42fae0b7f114f9741/infra/charts/payment-gateway/templates/network-policy.yaml) restrict pod traffic; [database policies](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/c2507ec32ed179a4eb8d34d42fae0b7f114f9741/infra/charts/payment-gateway/templates/database-network-policy.yaml) isolate database access.
+*   [Istio policies](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/infra/charts/payment-gateway/templates/mesh.yaml) enforce strict mTLS and service-account authorization. Vault admits Edge on port 8000 and processor resolution on 8001.
+*   [Network policies](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/infra/charts/payment-gateway/templates/network-policy.yaml) restrict pod traffic; [database policies](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/infra/charts/payment-gateway/templates/database-network-policy.yaml) isolate database access.
 *   Each service owns a database with separate migration/runtime roles; Payments CDC has a replication identity.
 
 The allowed and denied service-account test, with its access logs, is on [Networking](networking#where-encryption-terminates).
