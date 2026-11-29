@@ -2,25 +2,25 @@
 
 Self-hosted chat, embedding and decision models for the agents, the RAG pipeline and the gateway's request screen, and how fast the chat model serves agent traffic. Every caller reaches them through agentgateway with per-client API keys, request/token limits and mesh authorization; nothing calls a model server directly.
 
-*   Chart: [`infra/charts/llm-platform`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/infra/charts/llm-platform) (`models.yaml`, values `models`). Application `llm-platform` in namespace `llm`. The three model servers share one GPU through the platform-owned `llm-gpu` claim, each with a fixed memory fraction ([NVIDIA DRA GPU sharing](nvidia-dra)).
-*   Platform prerequisites (KServe 0.21 `LLMInferenceService` presets, the GPU DRA driver, the `llm-gpu` node group for the local model cache, agentgateway) come from the platform repository.
+- Chart: [`infra/charts/llm-platform`](../../infra/charts/llm-platform) (`models.yaml`, values `models`). Application `llm-platform` in namespace `llm`. The three model servers share one GPU through the platform-owned `llm-gpu` claim, each with a fixed memory fraction ([NVIDIA DRA GPU sharing](../ml/nvidia-dra.md)).
+- Platform prerequisites (KServe 0.21 `LLMInferenceService` presets, the GPU DRA driver, the `llm-gpu` node group for the local model cache, agentgateway) come from the platform repository.
 
 ## Models
 
 | Model | Served name | Weights (pinned revision) | Runtime | Role |
 |---|---|---|---|---|
-| [Qwen3.5-4B FP8 (RedHatAI, dynamic)](https://huggingface.co/RedHatAI/Qwen3.5-4B-FP8-dynamic) | `qwen35-4b` | `397b7ba47a99b3221ebfc0cfc5a279118cb733ad` | vLLM v0.32, FP8 weights and KV cache, text only, max length 32 768, 32 concurrent sequences, `qwen3_coder` tool-call parser, thinking off; sampling 0.7 / top-p 0.8 / presence 1.5 | Agents' chat model with tool calling |
+| [Qwen3.5-4B FP8 (RedHatAI, dynamic)](https://huggingface.co/RedHatAI/Qwen3.5-4B-FP8-dynamic) | `qwen35-4b` | `397b7ba47a99b3221ebfc0cfc5a279118cb733ad` | vLLM v0.34, FP8 weights and KV cache, text only, max length 32 768, 32 concurrent sequences, `qwen3_coder` tool-call parser, thinking off; sampling 0.7 / top-p 0.8 / presence 1.5 | Agents' chat model with tool calling |
 | [Qwen3-Embedding-0.6B](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B) | `qwen3-embedding` | `97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3` | vLLM pooling runner, 1024 dimensions, max length 2 048 | Knowledge-base and query embeddings |
-| [d3-edge](https://huggingface.co/vllm-sr/d3-edge) | `d3-edge` | `c454ee39b862248d70abd7f84195d2f54ffe6d43` | vLLM nightly `2b009fc6` pinned by digest (release 0.32 does not serve `/v1/systemone`), text only, max length 2 048, 16 concurrent sequences | Decision model classifying prompts as action, jailbreak or safe |
+| [d3-edge](https://huggingface.co/vllm-sr/d3-edge) | `d3-edge` | `c454ee39b862248d70abd7f84195d2f54ffe6d43` | vLLM v0.34 (serves `/v1/systemone`), text only, max length 2 048, 16 concurrent sequences | Decision model classifying prompts as action, jailbreak or safe |
 
 All three are KServe `LLMInferenceService`s. The chat model runs behind llm-d's endpoint picker (EPP) and an InferencePool, so a second replica would join the same pool rather than a new route.
 
 ## Weights and start-up
 
-*   Each `LLMInferenceService` names its model as `hf://<repo>:<revision>`. KServe's storage initializer puts that pinned revision in the pod's `/mnt/models` before vLLM starts, and vLLM loads it with InstantTensor (`--load-format=instanttensor`, I/O depth 32; the chat server's buffer is 1.5 GiB to stay inside its memory limit).
-*   Each model has a KServe `LocalModelNamespaceCache` on the platform's `llm-gpu` node group, so the files are downloaded once to the GPU node's disk and every start reads them from there.
-*   The rollout strategy is `maxSurge: 0, maxUnavailable: 1`: a surge pod would ask for a second share of the one GPU and never schedule.
-*   The start-up probe allows up to 180 failures (30 minutes) for the first weight load and CUDA graph capture; liveness only starts after it.
+- Each `LLMInferenceService` names its model as `hf://<repo>:<revision>`. KServe's storage initializer puts that pinned revision in the pod's `/mnt/models` before vLLM starts, and vLLM loads it with InstantTensor (`--load-format=instanttensor`, I/O depth 32; the chat server's buffer is 1.5 GiB to stay inside its memory limit).
+- Each model has a KServe `LocalModelNamespaceCache` on the platform's `llm-gpu` node group, so the files are downloaded once to the GPU node's disk and every start reads them from there.
+- The rollout strategy is `maxSurge: 0, maxUnavailable: 1`: a surge pod would ask for a second share of the one GPU and never schedule.
+- The start-up probe allows up to 180 failures (30 minutes) for the first weight load and CUDA graph capture; liveness only starts after it.
 
 ## Autoscaling
 
@@ -38,8 +38,8 @@ The Grafana sample for 2026-11-05, 05:50–06:15 UTC, shows vLLM p95 time to fir
 
 How fast the chat model serves agent-shaped traffic, which server settings were tried, which one was kept, and what the gateway adds. Run on 2026-10-31, 18:11 to 23:10 UTC, against `qwen35-4b` on the dev RTX 5060 Ti (16 GiB, Blackwell), sharing the GPU with the other model servers.
 
-*   Manifests: [`infra/charts/llm-platform/benchmark/`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/infra/charts/llm-platform/benchmark): [`job.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/infra/charts/llm-platform/benchmark/job.yaml) (the load generator) and [`server.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/infra/charts/llm-platform/benchmark/server.yaml) (a standalone server for one variant), applied with `kubectl`. Argo CD never renders them.
-*   Tool: `vllm bench serve` from the serving image `vllm/vllm-openai:v0.32.0`, so no benchmark image is built.
+- Manifests: [`infra/charts/llm-platform/benchmark/`](../../infra/charts/llm-platform/benchmark): [`job.yaml`](../../infra/charts/llm-platform/benchmark/job.yaml) (the load generator) and [`server.yaml`](../../infra/charts/llm-platform/benchmark/server.yaml) (a standalone server for one variant), applied with `kubectl`. Argo CD never renders them.
+- Tool: `vllm bench serve` from the serving image `vllm/vllm-openai:v0.34.0`, so no benchmark image is built.
 
 ### Workload
 
@@ -82,11 +82,11 @@ Throughput grows almost linearly to 16 concurrent requests while the time per ou
 | FP8 KV + n-gram speculative decoding (4 tokens, lookup 2 to 4) | 37.5 / 421.7 | 139 | 36.1 | 26 192 | no |
 | FP8 KV + AWQ 4-bit weights | 65.6 / 744.9 | 583 | 16.8 | 73 824 | not adopted |
 
-*   **Prefix caching** is what makes shared agent prompts cheap: without it every request recomputes its 1 500-token prefix, throughput at 16 falls by 56% and the first token takes 5.8 s instead of 0.3 s. It stays on (vLLM's default).
-*   **FP8 KV cache** is kept: 15% more output tokens/s at 16 concurrent requests, a lower time per token at every level (24.0 vs 28.3 ms at 16), and 65% more KV cache room. The chat server runs with it.
-*   **`--max-num-seqs` and `--performance-mode interactivity`** changed nothing measurable at these concurrencies (within 1%).
-*   **N-gram speculative decoding** is 30% slower here: a draft was accepted for only 1.07 tokens on average, because these answers do not quote the prompt. It would need a workload whose answers quote retrieved passages to pay off, so it is not used.
-*   **AWQ weights** are faster (+24% output tokens/s at 16, 16.8 ms per token, 3.1 GiB less memory, 2.7× the KV cache) but start answers later (TTFT p50 361 ms at 1 and 583 ms at 16, against 165 and 327 ms) and are 4-bit; their answer quality was not measured, so FP8 weights stay served.
+- **Prefix caching** is what makes shared agent prompts cheap: without it every request recomputes its 1 500-token prefix, throughput at 16 falls by 56% and the first token takes 5.8 s instead of 0.3 s. It stays on (vLLM's default).
+- **FP8 KV cache** is kept: 15% more output tokens/s at 16 concurrent requests, a lower time per token at every level (24.0 vs 28.3 ms at 16), and 65% more KV cache room. The chat server runs with it.
+- **`--max-num-seqs` and `--performance-mode interactivity`** changed nothing measurable at these concurrencies (within 1%).
+- **N-gram speculative decoding** is 30% slower here: a draft was accepted for only 1.07 tokens on average, because these answers do not quote the prompt. It would need a workload whose answers quote retrieved passages to pay off, so it is not used.
+- **AWQ weights** are faster (+24% output tokens/s at 16, 16.8 ms per token, 3.1 GiB less memory, 2.7× the KV cache) but start answers later (TTFT p50 361 ms at 1 and 583 ms at 16, against 165 and 327 ms) and are 4-bit; their answer quality was not measured, so FP8 weights stay served.
 
 ### Through the gateway
 

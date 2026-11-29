@@ -37,11 +37,11 @@ The recorded AWS v19 backfill held Bronze in full, and Silver and Gold from 2025
 | Z-order | `silver.attempts` by `customer_id` and `payment_method_fingerprint`, one month, on demand (`maintain-lakehouse task=zorder start end`) | Cluster one customer or card's rows so file statistics can skip files; measured, not adopted |
 | Maintenance | All tables, nightly | Expire snapshots older than 7 days (last 10 kept) and drop stale `audit-*` branches; no full-table rewrites |
 
-Code: catalog and table setup in [`spark.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/src/data-pipeline/batch/batch/spark.py) and [`lakehouse.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/src/data-pipeline/batch/batch/lakehouse.py), maintenance in [`maintenance.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/src/data-pipeline/batch/batch/maintenance.py). Spark merges evolving Parquet schemas and deduplicates canonical events by `event_id` before writing Silver.
+Code: catalog and table setup in [`spark.py`](../../src/data-pipeline/batch/batch/spark.py) and [`lakehouse.py`](../../src/data-pipeline/batch/batch/lakehouse.py), maintenance in [`maintenance.py`](../../src/data-pipeline/batch/batch/maintenance.py). Spark merges evolving Parquet schemas and deduplicates canonical events by `event_id` before writing Silver.
 
 ### Partitioning and pruning
 
-Tables are created with a day partition, a 256 MB target file size and write–audit–publish enabled; Silver then declares a local write order so each file's min/max statistics cover a narrow time range ([`lakehouse.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/src/data-pipeline/batch/batch/lakehouse.py), [`bronze/ingest.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/src/data-pipeline/batch/batch/bronze/ingest.py)):
+Tables are created with a day partition, a 256 MB target file size and write–audit–publish enabled; Silver then declares a local write order so each file's min/max statistics cover a narrow time range ([`lakehouse.py`](../../src/data-pipeline/batch/batch/lakehouse.py), [`bronze/ingest.py`](../../src/data-pipeline/batch/batch/bronze/ingest.py)):
 
 ```python
 TARGET_FILE_BYTES = 256 * 1024 * 1024
@@ -75,7 +75,7 @@ The later successful run shows `write payment_events` reading **105.9 GiB** with
 
 ### Compaction and snapshot maintenance
 
-Kafka runs append small files to Bronze, so the nightly job bin-packs only files appended in the last three days (Bronze and the stream feature tables) and expires old snapshots and abandoned audit branches. Silver and Gold are not compacted because every run rewrites whole day partitions at the target size ([`maintenance.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/src/data-pipeline/batch/batch/maintenance.py)):
+Kafka runs append small files to Bronze, so the nightly job bin-packs only files appended in the last three days (Bronze and the stream feature tables) and expires old snapshots and abandoned audit branches. Silver and Gold are not compacted because every run rewrites whole day partitions at the target size ([`maintenance.py`](../../src/data-pipeline/batch/batch/maintenance.py)):
 
 ```python
 def compact_call(table: str, since: datetime) -> str:
@@ -120,9 +120,9 @@ ClickHouse reads the Iceberg tables directly through the `lakehouse` DataLakeCat
 
 The `marts` profile caps queries at 2 GiB. Three techniques kept the recorded builds/checks within that limit:
 
-*   **Spill instead of hash.** Every contract rule runs with external aggregation (800 MB threshold), external sort (400 MB), `join_algorithm = 'full_sorting_merge'`, `max_threads = 2` and `max_block_size = 16384`. On v19, a full-history amount/context join finished this way in 18m48s at 1.77 GiB peak, writing 17.8 GiB of sort spill, after hash joins exceeded the server.
-*   **Read only the run's range.** Rules are scoped to the audited commit's range with `additional_table_filters`, so their cost follows one month instead of the whole table.
-*   **A small hash build side, read once.** The rebuilt days' attempts and their label summary are staged in MergeTree tables ordered by a payment-hash bucket, and the fact is inserted one bucket at a time: one bucket of labels `RIGHT JOIN` the same bucket of attempts with `join_algorithm = 'hash'`. ClickHouse builds the hash table from the right side, so memory holds one bucket of attempts, and the primary key limits each insert to its bucket of both tables. The label summary itself is built in 8 hash passes, each reading only its eight columns. Earlier whole-table hash joins exceeded the memory limit; range scoping and bucketed inserts bound the working set.
+- **Spill instead of hash.** Every contract rule runs with external aggregation (800 MB threshold), external sort (400 MB), `join_algorithm = 'full_sorting_merge'`, `max_threads = 2` and `max_block_size = 16384`. On v19, a full-history amount/context join finished this way in 18m48s at 1.77 GiB peak, writing 17.8 GiB of sort spill, after hash joins exceeded the server.
+- **Read only the run's range.** Rules are scoped to the audited commit's range with `additional_table_filters`, so their cost follows one month instead of the whole table.
+- **A small hash build side, read once.** The rebuilt days' attempts and their label summary are staged in MergeTree tables ordered by a payment-hash bucket, and the fact is inserted one bucket at a time: one bucket of labels `RIGHT JOIN` the same bucket of attempts with `join_algorithm = 'hash'`. ClickHouse builds the hash table from the right side, so memory holds one bucket of attempts, and the primary key limits each insert to its bucket of both tables. The label summary itself is built in 8 hash passes, each reading only its eight columns. Earlier whole-table hash joins exceeded the memory limit; range scoping and bucketed inserts bound the working set.
 
 ```mermaid
 flowchart LR
@@ -140,7 +140,7 @@ flowchart LR
 
 ### Warehouse indexing
 
-DP3 builds two native MergeTree marts in the ClickHouse `marts` database ([DDL](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/src/data-pipeline/batch/batch/gold/sql/marts)); every structure serves a named fixed query.
+DP3 builds two native MergeTree marts in the ClickHouse `marts` database ([DDL](../../src/data-pipeline/batch/batch/gold/sql/marts)); every structure serves a named fixed query.
 
 | Structure | Choice | Query it serves |
 |---|---|---|
@@ -150,7 +150,7 @@ DP3 builds two native MergeTree marts in the ClickHouse `marts` database ([DDL](
 | `minmax`, `set(8)` | `risk_score`, `outcome` | Q4 approved high-risk attempts and declines by outcome |
 | `fact_merchant_day` | monthly partitions, `(integration_id, day, merchant_id)` | Q5 daily KPIs without scanning attempts |
 
-The structures are declared in [`fact_payment_attempt.sql`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/src/data-pipeline/batch/batch/gold/sql/marts/fact_payment_attempt.sql) (abridged):
+The structures are declared in [`fact_payment_attempt.sql`](../../src/data-pipeline/batch/batch/gold/sql/marts/fact_payment_attempt.sql) (abridged):
 
 ```sql
 CREATE TABLE {if_not_exists}{table} (
@@ -193,10 +193,10 @@ Retention is a wall-clock `TTL` of 90 days with `ttl_only_drop_parts`, matching 
 
 What it shows:
 
-*   **The time-first key carries most queries.** Q0 reads 1% of the fact, and one merchant's 30 days read only its own key range in each day: one granule a day for a median merchant. The hot merchant still reads 60% of those days, because it makes about half of all attempts.
-*   **The card bloom filter pays; the customer one barely does.** A card's attempts sit in a few granules, so `ix_method` skips 95% and is 12× faster. The busiest customer's attempts are spread over most days of the month, so `ix_customer` skips only 28%.
-*   **`set(8)` on `outcome` does not help a common value.** Declines occur in every granule, so the index skips nothing and adds about 70 ms. The `minmax` on `risk_score` is not measured, because the historical rule-based policy records no score.
-*   **The daily mart answers KPIs without the fact:** 12 ms against 340 ms for the same merchant and month from attempts.
+- **The time-first key carries most queries.** Q0 reads 1% of the fact, and one merchant's 30 days read only its own key range in each day: one granule a day for a median merchant. The hot merchant still reads 60% of those days, because it makes about half of all attempts.
+- **The card bloom filter pays; the customer one barely does.** A card's attempts sit in a few granules, so `ix_method` skips 95% and is 12× faster. The busiest customer's attempts are spread over most days of the month, so `ix_customer` skips only 28%.
+- **`set(8)` on `outcome` does not help a common value.** Declines occur in every granule, so the index skips nothing and adds about 70 ms. The `minmax` on `risk_score` is not measured, because the historical rule-based policy records no score.
+- **The daily mart answers KPIs without the fact:** 12 ms against 340 ms for the same merchant and month from attempts.
 
 ### Current GCP index comparison in Grafana
 
@@ -208,7 +208,7 @@ The plans select **5,541 → 156 granules (97.18% fewer)** and **577 → 42 part
 
 ### Mart dashboards
 
-Three dashboards—payments overview, merchant drill-down and fraud outcomes—query the published `marts.*` tables. They ship from [`infra/charts/data-pipelines/dashboards`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/infra/charts/data-pipelines/dashboards) as ConfigMaps labelled `grafana_dashboard: "1"`; the platform Grafana sidecar discovers them in `data`. They are consumers of the warehouse, not OpenMetadata catalog assets.
+Three dashboards—payments overview, merchant drill-down and fraud outcomes—query the published `marts.*` tables. They ship from [`infra/charts/data-pipelines/dashboards`](../../infra/charts/data-pipelines/dashboards) as ConfigMaps labelled `grafana_dashboard: "1"`; the platform Grafana sidecar discovers them in `data`. They are consumers of the warehouse, not OpenMetadata catalog assets.
 
 The `ClickHouse marts` datasource (UID `clickhouse-marts`) uses the native endpoint `clickhouse.data.svc.cluster.local:9000`, default database `marts` and read-only user `grafana`. Doppler supplies `CLICKHOUSE_GRAFANA_PASSWORD` to both the ClickHouse chart and platform Grafana through External Secrets. The platform provides the ClickHouse datasource plugin and permits Grafana traffic to port 9000. The server profile permits `max_execution_time` up to 65 seconds for the plugin's 60-second request deadline plus five seconds.
 

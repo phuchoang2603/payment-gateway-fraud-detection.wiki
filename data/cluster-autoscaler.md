@@ -13,11 +13,11 @@ flowchart LR
 
 ## How it works
 
-*   **Node groups.** The platform ([talos-proxmox](https://github.com/phuchoang2603/talos-proxmox/blob/main/docs/architecture/gcp-workers.md)) provisions a fixed `cpu` group of three on-demand `e2-standard-4` workers and a `spot` group of `e2-standard-4` Spot workers bounded at 0 to 12 nodes (48 vCPU, 192 GiB). Cluster Autoscaler v1.37.0 grows the Spot group for Pending pods; `kube-env` metadata describes the Talos reservations so it can simulate a node it has not started yet, which is what makes scale from zero work.
-*   **What goes on Spot.** Work that can be retried runs there: generator shards, Spark executors and Flink TaskManagers, selected by `talos.dev/nodepool: spot` in the [prod values](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/infra/charts/data-pipelines/values-prod.yaml). Work whose loss would restart a whole run stays on the on-demand group: Spark drivers, Flink JobManagers and Argo Workflows step pods, because a reclaimed resource-step pod makes Argo submit a second SparkApplication.
-*   **Sizing to the node.** A Spot node leaves about 3,270m CPU and 13,217 MiB for pods, so every Spot workload is sized to one node: a generator shard requests 3 CPU and 8 GiB, a Spark executor 3 cores with 9 GiB heap and 3 GiB overhead, and two history TaskManagers (1,400m, 5 GiB each) share a node.
-*   **Scale-down safety.** Pods of running jobs carry `cluster-autoscaler.kubernetes.io/safe-to-evict: "false"`, so the autoscaler never drains a node mid-job to consolidate; it removes a node only when nothing that annotation protects is left. A Spot reclaim is still possible, so every Spot job retries: Spark with graceful decommission and 10 retries, generator shards up to 10 times with complete days skipped, history units from their seeded topics.
-*   **One job family at a time.** The 12-node cap cannot hold a full generator run and a full Spark run together, so they run one after the other.
+- **Node groups.** The platform ([talos-proxmox](https://github.com/phuchoang2603/talos-proxmox/blob/main/docs/architecture/gcp-workers.md)) provisions a fixed `cpu` group of three on-demand `e2-standard-4` workers and a `spot` group of `e2-standard-4` Spot workers bounded at 0 to 12 nodes (48 vCPU, 192 GiB). Cluster Autoscaler v1.37.0 grows the Spot group for Pending pods; `kube-env` metadata describes the Talos reservations so it can simulate a node it has not started yet, which is what makes scale from zero work.
+- **What goes on Spot.** Work that can be retried runs there: generator shards, Spark executors and Flink TaskManagers, selected by `talos.dev/nodepool: spot` in the [prod values](../../infra/charts/data-pipelines/values-prod.yaml). Work whose loss would restart a whole run stays on the on-demand group: Spark drivers, Flink JobManagers and Argo Workflows step pods, because a reclaimed resource-step pod makes Argo submit a second SparkApplication.
+- **Sizing to the node.** A Spot node leaves about 3,270m CPU and 13,217 MiB for pods, so every Spot workload is sized to one node: a generator shard requests 3 CPU and 8 GiB, a Spark executor 3 cores with 9 GiB heap and 3 GiB overhead, and two history TaskManagers (1,400m, 5 GiB each) share a node.
+- **Scale-down safety.** Pods of running jobs carry `cluster-autoscaler.kubernetes.io/safe-to-evict: "false"`, so the autoscaler never drains a node mid-job to consolidate; it removes a node only when nothing that annotation protects is left. A Spot reclaim is still possible, so every Spot job retries: Spark with graceful decommission and 10 retries, generator shards up to 10 times with complete days skipped, history units from their seeded topics.
+- **One job family at a time.** The 12-node cap cannot hold a full generator run and a full Spark run together, so they run one after the other.
 
 ### Spark sizing and placement
 
@@ -62,7 +62,7 @@ Shards 0 to 3 ran on `spot-s7kr`, `spot-dqn9`, `spot-bv29` and `spot-hczj`. The 
 
 ### Full-size runs
 
-The full v19 generator, `generate-historical-v19-gcp-mstrk`, ran 12 shards of 3 workers, one shard per Spot node, and published 983,727,083 events and 192,204,996 labels in 2,924 files (133.5 GB) to GCS ([offline data](offline#publication)).
+The full v19 generator, `generate-historical-v19-gcp-mstrk`, ran 12 shards of 3 workers, one shard per Spot node, and published 983,727,083 events and 192,204,996 labels in 2,924 files (133.5 GB) to GCS ([offline data](offline.md#publication)).
 
 The GCP backfill `dp-backfill-v19-gcp-oct-b-6wrsz` ran Bronze, Silver, Gold and the marts for October 16–28, 2026, with the `large` executors on Spot nodes; all 15 tasks passed:
 
@@ -72,10 +72,10 @@ The stream history replay ran six 4-day units at a time, each TaskManager on a S
 
 ![GCP Flink history unit 20260907 on a Spot TaskManager: source, deduplication, windows and journal sinks](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/data/images/flink-jvm-history-20260907-2026-11-05.png)
 
-All 23 units of 2026-07-29 to 2026-10-29 finished and published in about 2 days 8 hours, about 236 million rows per stream table ([historical replay](online#full-replay)).
+All 23 units of 2026-07-29 to 2026-10-29 finished and published in about 2 days 8 hours, about 236 million rows per stream table ([historical replay](online.md#full-replay)).
 
 ## Limits
 
-*   Prod was retired on 2026-11-09 and came back only for the scale-from-zero run; dev runs on fixed Proxmox VMs with no autoscaler.
-*   A full 12-node burst brings the project to 72 vCPU, above its 68 vCPU quota.
-*   Spot reclaims are retried, not prevented, and a reclaim during a Spark stage repeats that stage's work.
+- Prod was retired on 2026-11-09 and came back only for the scale-from-zero run; dev runs on fixed Proxmox VMs with no autoscaler.
+- A full 12-node burst brings the project to 72 vCPU, above its 68 vCPU quota.
+- Spot reclaims are retried, not prevented, and a reclaim during a Spark stage repeats that stage's work.

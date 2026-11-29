@@ -4,8 +4,8 @@ Fraud analysts ask an agent about decline codes, risk decisions and payment beha
 
 **Status:** built and running on dev: the `coordinator` entry agent with the `evidence-agent` and `risk-agent` sub-agents, the A2A route and request screening. The dev captures below do not establish production readiness.
 
-*   Chart: [`infra/charts/llm-platform`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/infra/charts/llm-platform): [`agents.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/infra/charts/llm-platform/templates/agents.yaml) (model config, MCP servers, templates, the entry agent, worker pool and its autoscaler), [`a2a.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/infra/charts/llm-platform/templates/a2a.yaml) (the A2A route), [`catalog.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/infra/charts/llm-platform/templates/catalog.yaml) and [`files/catalog.py`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/infra/charts/llm-platform/files/catalog.py) (registry, prompt seeds), prompt seeds in [`files/prompts/`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/infra/charts/llm-platform/files/prompts).
-*   Runtime: kagent 1.0.0-rc1 with Agent Substrate 1.0.0-rc1, installed by the platform; the agent runtime image is [`src/llm/agent_runtime`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/src/llm/agent_runtime).
+- Chart: [`infra/charts/llm-platform`](../../infra/charts/llm-platform): [`agents.yaml`](../../infra/charts/llm-platform/templates/agents.yaml) (model config, MCP servers, templates, the entry agent, worker pool and its autoscaler), [`a2a.yaml`](../../infra/charts/llm-platform/templates/a2a.yaml) (the A2A route), [`catalog.yaml`](../../infra/charts/llm-platform/templates/catalog.yaml) and [`files/catalog.py`](../../infra/charts/llm-platform/files/catalog.py) (registry, prompt seeds), prompt seeds in [`files/prompts/`](../../infra/charts/llm-platform/files/prompts).
+- Runtime: kagent 1.0.0-rc1 with Agent Substrate 1.0.0-rc1, installed by the platform; the agent runtime image is [`src/llm/agent_runtime`](../../src/llm/agent_runtime).
 
 ## Who does what
 
@@ -17,7 +17,7 @@ Fraud analysts ask an agent about decline codes, risk decisions and payment beha
 | agentgateway | Every A2A, model and tool call: per-client keys, request/token limits, action/jailbreak screening and PII masking |
 | `rag-api` | `search_knowledge` and `get_knowledge_chunk`, discovered through MCP `tools/list` |
 | `risk-serving` | `get_risk_features` and `score_payment_risk`, reading Feast and calling Triton |
-| [Langfuse](langfuse) | Prompt management and agent traces |
+| [Langfuse](langfuse.md) | Prompt management and agent traces |
 | agentregistry | The catalog of agents and MCP servers |
 
 ```mermaid
@@ -45,7 +45,7 @@ flowchart LR
 
 One kagent `ModelConfig`, `default-model-config`, used by every agent: provider OpenAI, model `qwen35-4b` with the model card's non-thinking sampling, the agents' gateway key, and the gateway's `/v1` route as base URL. Changing the model, the gateway or the key for all agents is one edit. Its sampling settings are the ones every agent uses; kagent's Go runtime takes them only from here.
 
-[`agents.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/infra/charts/llm-platform/templates/agents.yaml) generates this shared base URL and binds the ModelConfig to every template. Dev calls through this gateway returned chat completions and 1024-dimensional embeddings; direct model access from an unapproved pod was reset. The model-version runs match the gateway's chat counts to Langfuse's model calls per window ([Langfuse](langfuse#model-versions)).
+[`agents.yaml`](../../infra/charts/llm-platform/templates/agents.yaml) generates this shared base URL and binds the ModelConfig to every template. Dev calls through this gateway returned chat completions and 1024-dimensional embeddings; direct model access from an unapproved pod was reset. The model-version runs match the gateway's chat counts to Langfuse's model calls per window ([Langfuse](langfuse.md#model-versions)).
 
 ## Agents
 
@@ -61,15 +61,15 @@ The specialists are kagent Shared sub-agents: `subAgent` bindings compile their 
 
 The `evidence-agent` template references the `knowledge` server without a tool list, so it gets every tool the server lists; kagent discovers them:
 
-![kagent MCP servers: llm-agents/knowledge with get\_knowledge\_chunk and search\_knowledge](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/llm/images/agents-mcp-tools.png)
+![kagent MCP servers: llm-agents/knowledge with get_knowledge_chunk and search_knowledge](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/llm/images/agents-mcp-tools.png)
 
 A chat in the kagent UI on dev (2026-10-31): the coordinator transfers to `evidence_agent`, which calls `search_knowledge` through the gateway,
 
-![kagent chat: transfer\_to\_agent evidence\_agent, then search\_knowledge with its query](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/llm/images/agents-chat-tool-call.png)
+![kagent chat: transfer_to_agent evidence_agent, then search_knowledge with its query](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/llm/images/agents-chat-tool-call.png)
 
 and answers from the passage it found, citing its chunk id:
 
-![The answer: HIGH\_AMOUNT and NEW\_ACCOUNT\_GEO\_MISMATCH, citing risk-policy#rules](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/llm/images/agents-chat-citations.png)
+![The answer: HIGH_AMOUNT and NEW_ACCOUNT_GEO_MISMATCH, citing risk-policy#rules](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/llm/images/agents-chat-citations.png)
 
 The kagent UI is published by the platform behind its Dex login:
 
@@ -79,24 +79,24 @@ The kagent UI is published by the platform behind its Dex login:
 
 `risk-agent` re-scores a payment with the served fraud model through the `risk` MCP server at `/mcp/risk`. Both environments render the same tools and prompt; the evidence below is from dev. The tool takes a `request` object (`integration_id`, `customer_id`, `payment_method_fingerprint`, `amount_minor`, both account-creation timestamps, `shipping_country`, `ip_country`, `item_count`, `has_device`) and sets the scoring time itself, so the result is a what-if re-score, not a stored decision.
 
-*   `get_risk_features` returns the five `payment_risk_v1` views, each with a status (`available`, `missing`, `future`, `expired`, `error`, `timeout`) and values only when `available`.
-*   `score_payment_risk` returns the probability, model version, decline threshold, `at_or_above_decline_threshold`, the view statuses and the drivers. Unavailable views contribute NaN to Triton, and an upstream error returns no score.
-*   Drivers rank feature gain times distance from the training reference distribution. They are not per-prediction attributions, and a reference from another model version yields none.
-*   Results carry at most four decimals, because the gateway masks any run of 13 or more digits as a card number.
+- `get_risk_features` returns the five `payment_risk_v1` views, each with a status (`available`, `missing`, `future`, `expired`, `error`, `timeout`) and values only when `available`.
+- `score_payment_risk` returns the probability, model version, decline threshold, `at_or_above_decline_threshold`, the view statuses and the drivers. Unavailable views contribute NaN to Triton, and an upstream error returns no score.
+- Drivers rank feature gain times distance from the training reference distribution. They are not per-prediction attributions, and a reference from another model version yields none.
+- Results carry at most four decimals, because the gateway masks any run of 13 or more digits as a card number.
 
 At 02:12 UTC on 2026-11-05 a dev chat sent the coordinator an analyst question with a customer and fingerprint. It transferred to `risk_agent`, which called both tools with the fingerprint unchanged:
 
-![kagent chat: transfer\_to\_agent risk\_agent, then get\_risk\_features with the analyst's identifiers](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/llm/images/risk-chat-transfer.png)
+![kagent chat: transfer_to_agent risk_agent, then get_risk_features with the analyst's identifiers](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/llm/images/risk-chat-transfer.png)
 
 The result is model v5, a score of 0.0006 against the decline threshold 0.8597, `at_or_above_decline_threshold` false, and five drivers led by `customer_snapshot_attempt_count_1h` (34.57% of the ranking) and `amount_minor` (31.92%). The v4 reference had recorded no feature gains because the trainer did not name its features; a dev retrain after the fix registered v5 with gains for 48 of its 50 features.
 
-![The score\_payment\_risk result: model v5, score, decline threshold, at\_or\_above\_decline\_threshold false and the drivers](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/llm/images/risk-chat-tool-result.png)
+![The score_payment_risk result: model v5, score, decline threshold, at_or_above_decline_threshold false and the drivers](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/llm/images/risk-chat-tool-result.png)
 
 ![The answer: probability 0.0006, model version 5, decline threshold 0.8597, drivers and the caveat that they are not per-prediction explanations](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/llm/images/risk-chat-answer.png)
 
-The [Langfuse trace evidence](langfuse#traces) records both tools between model calls; the [runtime note](custom-go-adk-runtime#evidence-and-limits) shows the retry’s transfer and prompt-version linkage.
+The [Langfuse trace evidence](langfuse.md#traces) records both tools between model calls; the [runtime note](custom-go-adk-runtime.md#evidence-and-limits) shows the retry’s transfer and prompt-version linkage.
 
-Its releases are on [MCP releases](mcp-releases) and its scaling on [Scaling](scaling). A gateway call listed both tools and scored a dev customer with all five views `available` (748 ms cold, 256 ms warm); authentication results are in the [gateway checks](gateway-and-jev-policy#checks-on-dev).
+Its releases are on [MCP releases](mcp-releases.md) and its scaling on [Scaling](scaling.md). A gateway call listed both tools and scored a dev customer with all five views `available` (748 ms cold, 256 ms warm); authentication results are in the [gateway checks](gateway-and-jev-policy.md#checks-on-dev).
 
 A retry on 2026-11-05 at 06:04 UTC returned score 0.0006 from model v5 against threshold 0.8597, with both stream views correctly marked `expired`. In the same conversation, a later policy question transferred to `evidence_agent`, which retrieved `decline-codes#new-account-geo-mismatch` and `risk-decision#requirements-requirement-rules-baseline-policy` and cited them:
 
@@ -108,7 +108,7 @@ Pending: answer quality still needs evaluation; the risk answer rendered 347677 
 
 Since 0.3.0 the risk agent also has the `knowledge` server, so one answer can carry a score and the policy behind it. At 18:40 UTC on 2026-11-11 a dev chat in the kagent UI sent the coordinator a payment with its identifiers. It transferred to `risk_agent`, which called `get_risk_features` and then the knowledge tools:
 
-![kagent chat: transfer\_to\_agent risk\_agent, then get\_risk\_features with the payment's identifiers](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/llm/images/risk-knowledge-chat-transfer.png)
+![kagent chat: transfer_to_agent risk_agent, then get_risk_features with the payment's identifiers](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/llm/images/risk-knowledge-chat-transfer.png)
 
 The answer lists the feature values, flags the IP and shipping country mismatch, and cites `fraud-patterns#high-value-fraud` from `get_knowledge_chunk`. It did not call `score_payment_risk`, because dev had no served model that day:
 
@@ -116,7 +116,7 @@ The answer lists the feature values, flags the IP and shipping country mismatch,
 
 On 2026-11-13 dev served `payment-risk` v1, trained on 2026-08-06..2026-10-29 with test PR-AUC 0.8851. A chat sent the coordinator a customer, a fingerprint and an amount of 30082 minor units. It transferred to `risk_agent`, which called `score_payment_risk` and `search_knowledge`:
 
-![kagent chat: transfer\_to\_agent risk\_agent, then score\_payment\_risk with the analyst's identifiers](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/llm/images/risk-score-chat-transfer.png)
+![kagent chat: transfer_to_agent risk_agent, then score_payment_risk with the analyst's identifiers](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/llm/images/risk-score-chat-transfer.png)
 
 The answer reports a score of 0.0658 from model version 1 against the decline threshold 0.7737, lists the drivers, led by the 1-hour and 5-minute stream attempt counts as missing values, with the caveat that they are not attributions, and cites `decline-codes#high-amount`:
 
@@ -124,7 +124,7 @@ The answer reports a score of 0.0658 from model version 1 against the decline th
 
 ## Runtime
 
-Every agent runs the project's [custom Go ADK runtime (novel)](custom-go-adk-runtime): kagent's pinned Go entrypoint with a Langfuse prompt plugin and prompt-version trace linkage. That note covers prompt selection, credential delivery, evidence and limits.
+Every agent runs the project's [custom Go ADK runtime (novel)](custom-go-adk-runtime.md): kagent's pinned Go entrypoint with a Langfuse prompt plugin and prompt-version trace linkage. That note covers prompt selection, credential delivery, evidence and limits.
 
 ## Sandbox, warm start and autoscaling
 
@@ -132,10 +132,10 @@ Agents run on Agent Substrate in their own namespace, `llm-agents` (Pod Security
 
 ![kagent agents: llm-agents/coordinator, Ready, with its template and harness](https://raw.githubusercontent.com/wiki/phuchoang2603/payment-gateway-fraud-detection/llm/images/agents-kagent-list.png)
 
-*   **Isolation.** Each conversation is its own gVisor actor. Its only way out is Substrate's egress gateway, which carries every connection and injects the credentials.
-*   **Warm start.** Each agent revision has a golden snapshot. A new conversation is restored from it in about 1 s and its runtime is ready 2 to 7 s later (fresh process start; 4.6 s on average over six cold conversations). Substrate's router waits up to 30 s for a waking conversation, so the first message is accepted: 6 of 6 cold conversations on 2026-10-31. An idle conversation is snapshotted and suspended, taking no worker, and resumes on any worker with its context.
-*   **Reservation.** kagent books 250m CPU and 256Mi per actor (platform `runtimeDefaults`), plus Substrate's overhead, against a worker's 2Gi limit, so a worker holds several conversations.
-*   **Autoscaling.** KEDA scales the WorkerPool from 2 to 6 workers; the metric, target and a run are in [Scaling](scaling#agent-worker-pool).
+- **Isolation.** Each conversation is its own gVisor actor. Its only way out is Substrate's egress gateway, which carries every connection and injects the credentials.
+- **Warm start.** Each agent revision has a golden snapshot. A new conversation is restored from it in about 1 s and its runtime is ready 2 to 7 s later (fresh process start; 4.6 s on average over six cold conversations). Substrate's router waits up to 30 s for a waking conversation, so the first message is accepted: 6 of 6 cold conversations on 2026-10-31. An idle conversation is snapshotted and suspended, taking no worker, and resumes on any worker with its context.
+- **Reservation.** kagent books 250m CPU and 256Mi per actor (platform `runtimeDefaults`), plus Substrate's overhead, against a worker's 2Gi limit, so a worker holds several conversations.
+- **Autoscaling.** KEDA scales the WorkerPool from 2 to 6 workers; the metric, target and a run are in [Scaling](scaling.md#agent-worker-pool).
 
 ## Registry
 
@@ -155,6 +155,6 @@ The risk agent's entry lists the `risk` and `knowledge` servers it uses:
 
 ## Known limits
 
-*   A new agent session restores from a Substrate snapshot with a 10-second limit. On a dev worker node under heavy load the restore exceeds it and the first message is refused; a new chat usually lands on another node.
-*   The chat model sometimes answers an evidence question without calling the knowledge tools; the answer then has no citation. A question that asks for the passages makes it search.
-*   In one of 16 conversations sent four at a time, the first message was refused ("retry after the session becomes available"), and one UI chat lost its stream after the tool result. A retry answered both.
+- A new agent session restores from a Substrate snapshot with a 10-second limit. On a dev worker node under heavy load the restore exceeds it and the first message is refused; a new chat usually lands on another node.
+- The chat model sometimes answers an evidence question without calling the knowledge tools; the answer then has no citation. A question that asks for the passages makes it search.
+- In one of 16 conversations sent four at a time, the first message was refused ("retry after the session becomes available"), and one UI chat lost its stream after the tool result. A retry answered both.

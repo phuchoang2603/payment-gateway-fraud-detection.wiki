@@ -2,45 +2,45 @@
 
 **Payment gateway**
 
-*   [Payment gateway](architecture)
-*   [Conventions](conventions)
+*   [Payment gateway](payment-gateway/architecture)
+*   [Conventions](payment-gateway/conventions)
 
 **Data**
 
-*   [Offline data](offline)
-*   [Online data](online)
-*   [Storage](storage)
-*   [Orchestration and governance](orchestration-governance)
-*   [Write–audit–publish (novel)](write-audit-publish)
-*   [Cluster Autoscaler (novel)](cluster-autoscaler)
+*   [Offline data](data/offline)
+*   [Online data](data/online)
+*   [Storage](data/storage)
+*   [Orchestration and governance](data/orchestration-governance)
+*   [Write–audit–publish (novel)](data/write-audit-publish)
+*   [Cluster Autoscaler (novel)](data/cluster-autoscaler)
 
 **ML**
 
-*   [Feature store](feature-store)
-*   [Training](training)
-*   [Pipeline](pipeline)
-*   [Drift](drift)
-*   [Serving](serving)
-*   [NVIDIA DRA GPU sharing (novel)](nvidia-dra)
-*   [Analysis-gated promotion (novel)](analysis-gated-promotion)
-*   [Background](background)
+*   [Feature store](ml/feature-store)
+*   [Training](ml/training)
+*   [Pipeline](ml/pipeline)
+*   [Drift](ml/drift)
+*   [Serving](ml/serving)
+*   [NVIDIA DRA GPU sharing (novel)](ml/nvidia-dra)
+*   [Analysis-gated promotion (novel)](ml/analysis-gated-promotion)
+*   [Background](ml/background)
 
 **LLM**
 
-*   [Agents](agents)
-*   [Inference](inference)
-*   [Gateway and Jev policy (novel)](gateway-and-jev-policy)
-*   [Custom Go ADK runtime (novel)](custom-go-adk-runtime)
-*   [RAG](rag)
-*   [Autoscaling and load test](scaling)
-*   [MCP releases](mcp-releases)
-*   [Langfuse](langfuse)
+*   [Agents](llm/agents)
+*   [Inference](llm/inference)
+*   [Gateway and Jev policy (novel)](llm/gateway-and-jev-policy)
+*   [Custom Go ADK runtime (novel)](llm/custom-go-adk-runtime)
+*   [RAG](llm/rag)
+*   [Autoscaling and load test](llm/scaling)
+*   [MCP releases](llm/mcp-releases)
+*   [Langfuse](llm/langfuse)
 
 **Deployment**
 
-*   [CI, validation and verification](ci)
-*   [Infrastructure and IaC](infra)
-*   [Docker and CD](cd)
-*   [Observability](observability)
-*   [Security and secrets](security)
-*   [Domains, HTTPS, gateways and mesh](networking)
+*   [CI, validation and verification](deployment/ci)
+*   [Infrastructure and IaC](deployment/infra)
+*   [Docker and CD](deployment/cd)
+*   [Observability](deployment/observability)
+*   [Security and secrets](deployment/security)
+*   [Domains, HTTPS, gateways and mesh](deployment/networking)

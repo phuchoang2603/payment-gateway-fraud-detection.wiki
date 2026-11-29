@@ -1,10 +1,10 @@
 # MCP server releases
 
-The knowledge server (`rag-api`, [RAG](rag)) and the risk server (`risk-serving`, [Agents](agents#risk-agent)) are the agents' MCP tools behind the agent gateway. They share one release strategy in both environments: an Argo Rollouts blue-green release, with KEDA targeting the Rollout's scale subresource ([autoscaling](scaling)).
+The knowledge server (`rag-api`, [RAG](rag.md)) and the risk server (`risk-serving`, [Agents](agents.md#risk-agent)) are the agents' MCP tools behind the agent gateway. They share one release strategy in both environments: an Argo Rollouts blue-green release, with KEDA targeting the Rollout's scale subresource ([autoscaling](scaling.md)).
 
 ## How a release works
 
-The charts are [`api.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/infra/charts/rag-pipeline/templates/api.yaml) for `rag-api` and [`risk.yaml`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/infra/charts/llm-platform/templates/risk.yaml) for `risk-serving`. The active Service keeps its name and a `-preview` Service selects the candidate. A bounded pre-promotion Job with its own identity initializes MCP, lists the tools and makes one call (`rag-api`: a configured knowledge chunk; `risk-serving`: a synthetic scoring call that allows normal missing-history statuses, without requiring a seeded customer). A tool error, missing result or timeout blocks promotion and keeps the active revision serving. The preview starts at one replica and grows to KEDA's desired count before the Service switches; Argo CD leaves replica counts and revision hash selectors to their controllers. `progressDeadlineAbort` aborts a candidate that never becomes ready.
+The charts are [`api.yaml`](../../infra/charts/rag-pipeline/templates/api.yaml) for `rag-api` and [`risk.yaml`](../../infra/charts/llm-platform/templates/risk.yaml) for `risk-serving`. The active Service keeps its name and a `-preview` Service selects the candidate. A bounded pre-promotion Job with its own identity initializes MCP, lists the tools and makes one call (`rag-api`: a configured knowledge chunk; `risk-serving`: a synthetic scoring call that allows normal missing-history statuses, without requiring a seeded customer). A tool error, missing result or timeout blocks promotion and keeps the active revision serving. The preview starts at one replica and grows to KEDA's desired count before the Service switches; Argo CD leaves replica counts and revision hash selectors to their controllers. `progressDeadlineAbort` aborts a candidate that never becomes ready.
 
 | Release | Pre-promotion analysis | Outcome |
 |---|---|---|
@@ -31,5 +31,5 @@ Both environment configurations now use the same scoring gate and native Feast H
 
 ## Limits
 
-*   The captures and runs above establish dev behavior only; production deployment and adoption of this gate remain unverified.
-*   Alternate-backend failover is not implemented: a failed candidate keeps the active revision serving, it does not route to another backend.
+- The captures and runs above establish dev behavior only; production deployment and adoption of this gate remain unverified.
+- Alternate-backend failover is not implemented: a failed candidate keeps the active revision serving, it does not route to another backend.

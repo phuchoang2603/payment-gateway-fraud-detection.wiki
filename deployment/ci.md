@@ -6,22 +6,22 @@ GitHub Actions validates pull requests and `main`; successful checks gate image 
 
 | Workflow | Validation |
 |---|---|
-| [CI](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/.github/workflows/ci.yml) | `devenv tasks run repo:lint`: shared and repository ast-grep rules, golangci-lint with domain import rules, Ruff, import-linter, contract lint, generated-reference diff, Helm lint/render for all charts and values; JVM operator tests |
-| [Go CI](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/.github/workflows/go-ci.yml) | Unit tests, Postgres integration tests through testcontainers, changed-code mutation testing on PRs |
-| [Python CI](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/.github/workflows/python-ci.yml) | pytest and coverage per project; knowledge API mutation results for affected knowledge API code |
+| [CI](../../.github/workflows/ci.yml) | `devenv tasks run repo:lint`: shared and repository ast-grep rules, golangci-lint with domain import rules, Ruff, import-linter, contract lint, generated-reference diff, Helm lint/render for all charts and values; JVM operator tests |
+| [Go CI](../../.github/workflows/go-ci.yml) | Unit tests, Postgres integration tests through testcontainers, changed-code mutation testing on PRs |
+| [Python CI](../../.github/workflows/python-ci.yml) | pytest and coverage per project; knowledge API mutation results for affected knowledge API code |
 
-Every job runs inside devenv through the shared reusable workflow. [`scripts/lint.sh`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/scripts/lint.sh) holds the static checks and [`scripts/check.sh`](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/scripts/check.sh) the tests; each project runs in its own job and every project runs on every push.
+Every job runs inside devenv through the shared reusable workflow. [`scripts/lint.sh`](../../scripts/lint.sh) holds the static checks and [`scripts/check.sh`](../../scripts/check.sh) the tests; each project runs in its own job and every project runs on every push.
 
 ## Test techniques
 
 | FSDS criterion | Implementation example |
 |---|---|
-| API tests with fixtures and mocks | [Feast server tests](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/src/data-pipeline/feast/tests/test_server.py), [fixtures](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/src/data-pipeline/feast/tests/conftest.py): FastAPI client against a store double |
-| Equivalence partitioning and boundary values | [Fraud policy](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/src/payment-gateway/fraud/internal/domain/policy_test.go): amount/account-age boundaries; [request features](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/src/data-pipeline/feast/tests/test_request.py): country pair, history and scoring hour |
+| API tests with fixtures and mocks | [Feast server tests](../../src/data-pipeline/feast/tests/test_server.py), [fixtures](../../src/data-pipeline/feast/tests/conftest.py): FastAPI client against a store double |
+| Equivalence partitioning and boundary values | [Fraud policy](../../src/payment-gateway/fraud/internal/domain/policy_test.go): amount/account-age boundaries; [request features](../../src/data-pipeline/feast/tests/test_request.py): country pair, history and scoring hour |
 | Mutation testing, >80% on changed code | Go CI uses changed-code mutations on PRs. Python CI caches native mutmut results for the knowledge API; source-only changes retest changed functions, while test/dependency changes start a new baseline. |
 | Generator and Spark behavior | Physical v2/v3 Parquet cutover, deterministic generation across workers/shards, delayed chargebacks and redelivery; mixed-schema Bronze-to-Silver ingestion, deduplication and equivalent skew-join outputs |
-| Property-based idempotency | [Knowledge API](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/src/llm/rag_serving/tests/test_service.py): arbitrary repeated chunk reads; [Gold ranges](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/src/data-pipeline/batch/tests/gold/test_gold_ranges.py): reruns and range splits; [payment lifecycle](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/src/payment-gateway/payments/internal/domain/payment_property_test.go): arbitrary command sequences preserve state invariants |
-| API throughput and latency | [Knowledge API](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/main/docs/llm/loadtest/knowledge-api-locust.html) and [customer features API](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/main/docs/llm/loadtest/features-api-locust.html) Locust reports; runs, service levels and results on [Autoscaling and load test](scaling#load-test-and-service-level) |
+| Property-based idempotency | [Knowledge API](../../src/llm/rag_serving/tests/test_service.py): arbitrary repeated chunk reads; [Gold ranges](../../src/data-pipeline/batch/tests/gold/test_gold_ranges.py): reruns and range splits; [payment lifecycle](../../src/payment-gateway/payments/internal/domain/payment_property_test.go): arbitrary command sequences preserve state invariants |
+| API throughput and latency | [Knowledge API](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/main/docs/llm/loadtest/knowledge-api-locust.html) and [customer features API](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/main/docs/llm/loadtest/features-api-locust.html) Locust reports; runs, service levels and results on [Autoscaling and load test](../llm/scaling.md#load-test-and-service-level) |
 
 A Python project can set a minimum total coverage with `coverage-fail-under` under `[tool.ci]` in its `pyproject.toml`; `scripts/check.sh` passes it to pytest-cov. `src/ml` sets 90 (97.9% line and branch combined when set).
 
@@ -36,9 +36,9 @@ Coverage from CI (`python-test-evidence-*` and `go-test-evidence-*` artifacts), 
 | data-pipeline/batch | 86.1% | 70.6% |
 | data-pipeline/feast | 92.3% | 87.5% |
 | data-pipeline/openmetadata | 50.2% | 39.7% |
-| llm/rag\_serving | 97.1% | 100.0% |
+| llm/rag_serving | 97.1% | 100.0% |
 | llm/common | 68.8% | 45.0% |
-| llm/rag\_pipeline | 61.7% | 73.6% |
+| llm/rag_pipeline | 61.7% | 73.6% |
 
 | Go module | Domain package | Whole module | Mutation (full run, 2026-10-26) |
 |---|---|---|---|
@@ -70,6 +70,6 @@ The same passing run executes parameterized invalid/boundary searches and Hypoth
 
 ## Limits
 
-*   Coverage above 90% is required and met for the feature and knowledge APIs only. Other projects report lower figures, and `data-pipeline/openmetadata` is at 50.2%.
-*   Mutation results cover Go (changed code on PRs) and the knowledge API; no other Python project runs mutation tests.
-*   Load tests cover the knowledge API and the customer features API, not Triton; the single Feast server replica bounds the features route ([serving limits](serving#limits)).
+- Coverage above 90% is required and met for the feature and knowledge APIs only. Other projects report lower figures, and `data-pipeline/openmetadata` is at 50.2%.
+- Mutation results cover Go (changed code on PRs) and the knowledge API; no other Python project runs mutation tests.
+- Load tests cover the knowledge API and the customer features API, not Triton; the single Feast server replica bounds the features route ([serving limits](../ml/serving.md#limits)).

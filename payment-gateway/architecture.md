@@ -13,16 +13,16 @@ The gateway owns hosted checkout, payment attempts, fraud decisions, simulated p
 | Processor simulator | Idempotent simulated sales and operation-status lookup | Operation results |
 | Notifier | Kafka consumption and signed webhook retries | Inbox and delivery state |
 
-Each service owns its database and migrations where needed. Internal calls use versioned gRPC contracts; Edge translates HTTP requests. Fraud reads Feast/Redis features and scores them with the Triton model; rules decide first, and a score at or above the threshold can add a decline when every feature view is available ([serving](serving)).
+Each service owns its database and migrations where needed. Internal calls use versioned gRPC contracts; Edge translates HTTP requests. Fraud reads Feast/Redis features and scores them with the Triton model; rules decide first, and a score at or above the threshold can add a decline when every feature view is available ([serving](../ml/serving.md)).
 
 ## Checkout flow
 
-1.  The marketplace creates a payment with an integration API key, an idempotency key and an immutable order snapshot. Payments derives merchant/customer UUIDv5 identities from integration-scoped external IDs and returns hosted checkout access.
-2.  The browser opens checkout. Edge exchanges the URL token for a secure HTTP-only cookie and tokenizes an allow-listed fictional card through Vault.
-3.  Edge validates token ownership, resolves safe method metadata and submits an attempt. Payments commits its start and original signals before requesting Fraud assessment.
-4.  Fraud records a durable decision. A risk decline ends the attempt without calling the processor; an accepted assessment permits Payments to commit a processor intent.
-5.  The processor simulator resolves the fictional fixture through its restricted Vault port and executes with a stable operation key. Payments commits the known outcome or retains a pending operation for recovery.
-6.  Debezium publishes committed ledger bytes to Kafka. Notifier deduplicates event IDs and delivers signed outcomes. The marketplace uses webhooks or an authenticated status query to update commerce state; a browser redirect alone does not prove success.
+1. The marketplace creates a payment with an integration API key, an idempotency key and an immutable order snapshot. Payments derives merchant/customer UUIDv5 identities from integration-scoped external IDs and returns hosted checkout access.
+2. The browser opens checkout. Edge exchanges the URL token for a secure HTTP-only cookie and tokenizes an allow-listed fictional card through Vault.
+3. Edge validates token ownership, resolves safe method metadata and submits an attempt. Payments commits its start and original signals before requesting Fraud assessment.
+4. Fraud records a durable decision. A risk decline ends the attempt without calling the processor; an accepted assessment permits Payments to commit a processor intent.
+5. The processor simulator resolves the fictional fixture through its restricted Vault port and executes with a stable operation key. Payments commits the known outcome or retains a pending operation for recovery.
+6. Debezium publishes committed ledger bytes to Kafka. Notifier deduplicates event IDs and delivers signed outcomes. The marketplace uses webhooks or an authenticated status query to update commerce state; a browser redirect alone does not prove success.
 
 ```mermaid
 sequenceDiagram
@@ -67,7 +67,7 @@ sequenceDiagram
 
 ## API and access
 
-[HTTP handlers](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/src/payment-gateway/edge/internal/transport) implement the API; [protobuf contracts](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/contracts/payments/v1) define internal requests and events.
+[HTTP handlers](../../src/payment-gateway/edge/internal/transport) implement the API; [protobuf contracts](../../contracts/payments/v1) define internal requests and events.
 
 | Operation | Authentication and behavior |
 |---|---|
@@ -80,7 +80,7 @@ Vault exposes metadata to Edge and fixture resolution only to the processor. Tok
 
 ## Routing and gateway
 
-The public checkout path uses Cloudflare Tunnel and an Istio Gateway API route; internal calls use the ambient service mesh. [Domains, HTTPS, gateways and the service mesh](networking) owns hostname configuration, TLS boundaries, routing, identities and verification. [Analysis-gated promotion](analysis-gated-promotion#edge-checkout-canary) owns stable/canary rollout behavior.
+The public checkout path uses Cloudflare Tunnel and an Istio Gateway API route; internal calls use the ambient service mesh. [Domains, HTTPS, gateways and the service mesh](../deployment/networking.md) owns hostname configuration, TLS boundaries, routing, identities and verification. [Analysis-gated promotion](../ml/analysis-gated-promotion.md#edge-checkout-canary) owns stable/canary rollout behavior.
 
 ## Consistency and recovery
 
@@ -92,6 +92,6 @@ A processor timeout means an unknown outcome. Recovery queries by the original o
 
 Notifier consumes `payments.events.v1`, deduplicates by event ID and retries signed `attempt.declined`, `payment.succeeded` and `payment.expired` deliveries. Receivers validate the HMAC-SHA256 signature and timestamp and deduplicate event IDs. Kafka or webhook outages do not block payment commits.
 
-[Prod acceptance on 2026-10-23](https://github.com/phuchoang2603/payment-gateway-fraud-detection/blob/466cddfe2fe4fb5e547e181e2232894c645c139f/openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md) exercised tokenization, approvals/declines, timeout recovery, signed webhooks, Redis fallback and CDC outage catch-up. That record predates the GCP migration.
+[Prod acceptance on 2026-10-23](../../openspec/changes/archive/2026-10-23-build-minimum-payment-gateway/verification.md) exercised tokenization, approvals/declines, timeout recovery, signed webhooks, Redis fallback and CDC outage catch-up. That record predates the GCP migration.
 
-The domain boundary is summarized on the [overview](Home#domain).
+The domain boundary is summarized on the [overview](../Home.md#domain).
