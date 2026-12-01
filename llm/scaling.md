@@ -6,7 +6,7 @@ Three workloads scale on KEDA. The two MCP servers are the agents' tools and the
 |---|---|---|
 | Knowledge API (`rag-api`) | 2 to 4 replicas | Combined REST and MCP request rate, 10 req/s per replica |
 | Risk MCP (`risk-serving`) | 2 to 4 replicas | Tool-call rate, 5 calls/s per replica |
-| Agent workers (`llm-agents` WorkerPool) | 2 to 6 workers | Partly or fully booked workers, 0.7 per worker |
+| Agent workers (`gateway-agents/llm-agents` WorkerPool) | 2 to 6 workers | Partly or fully booked workers, 0.7 per worker |
 
 Model servers are not autoscaled: each environment has one GPU ([Inference](inference.md)). Agent conversations are Substrate actors, created on demand and suspended to zero when idle ([Agents](agents.md#sandbox-warm-start-and-autoscaling)). The coordinator and its sub-agents therefore scale as workers, not as per-agent replicas; the MCP server captures below show the KEDA mechanism on the tools they call. Releases of the two MCP servers are on [MCP releases](mcp-releases.md).
 
@@ -30,7 +30,7 @@ The service level for the chunk endpoint is p95 at or below 500 ms and no failed
 
 ### Customer features API
 
-[`src/llm/risk_serving/loadtest/locustfile.py`](../../src/llm/risk_serving/loadtest/locustfile.py) calls `GET /v1/customers/{customer_id}/features` on `risk-serving` for 200 customers materialized into the dev Feast online store; 19 of 20 requests are valid and 1 omits `integration_id` and must return 422. The Job, [`features-loadtest.yaml`](../../infra/charts/llm-platform/benchmark/features-loadtest.yaml), runs as `llm-benchmark` directly against `risk-serving`. Each request is one `get-online-features` call to the single Feast server replica, which has a 1 CPU limit. Two runs on 2026-11-11, 5 minutes each:
+[`src/llm/risk_serving/loadtest/locustfile.py`](../../src/llm/risk_serving/loadtest/locustfile.py) calls `GET /v1/customers/{customer_id}/features` on `risk-serving` for 200 customers materialized into the dev Feast online store; 19 of 20 requests are valid and 1 omits `integration_id` and must return 422. The Job, [`features-loadtest.yaml`](../../infra/charts/gateway-llm/benchmark/features-loadtest.yaml), runs as `llm-benchmark` directly against `risk-serving`. Each request is one `get-online-features` call to the single Feast server replica, which has a 1 CPU limit. Two runs on 2026-11-11, 5 minutes each:
 
 | Users | Requests | Failures | Aggregate req/s | p50 | p95 | p99 |
 |---|---|---|---|---|---|---|

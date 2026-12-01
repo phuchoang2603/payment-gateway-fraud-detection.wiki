@@ -2,14 +2,14 @@
 
 One agentgateway `Gateway` in `llm` is the only entry to the agents (A2A), the models, the MCP tools and the knowledge Web API. Callers present a per-client API key; the gateway applies limits and the content policy (request screen, PII masking) and routes to the backend. The mesh makes sure nothing can reach a backend around it.
 
-- Chart: [`infra/charts/llm-platform`](../../infra/charts/llm-platform): [`gateway.yaml`](../../infra/charts/llm-platform/templates/gateway.yaml) (Gateway, LLM backends and policy), [`mcp.yaml`](../../infra/charts/llm-platform/templates/mcp.yaml) (MCP routes and policies), [`apis.yaml`](../../infra/charts/llm-platform/templates/apis.yaml) (REST API routes), [`a2a.yaml`](../../infra/charts/llm-platform/templates/a2a.yaml) (A2A routes), [`secrets.yaml`](../../infra/charts/llm-platform/templates/secrets.yaml) (client keys), [`mesh.yaml`](../../infra/charts/llm-platform/templates/mesh.yaml) (who may connect).
+- Chart: [`infra/charts/gateway-llm`](../../infra/charts/gateway-llm): [`gateway.yaml`](https://github.com/phuchoang2603/talos-proxmox/tree/main/apps/components/llm-gateway) (Gateway, LLM backends and policy), [`mcp.yaml`](../../infra/charts/gateway-llm/templates/mcp.yaml) (MCP routes and policies), [`apis.yaml`](../../infra/charts/gateway-llm/templates/apis.yaml) (REST API routes), [`a2a.yaml`](../../infra/charts/gateway-llm/templates/a2a.yaml) (A2A routes), [`mesh.yaml`](https://github.com/phuchoang2603/talos-proxmox/tree/main/apps/components/llm-gateway) (who may connect).
 - agentgateway v1.7, installed by the platform; the app owns the Gateway, routes and policies.
 
 ## Routes
 
 | Path | Backend | Used by |
 |---|---|---|
-| `/a2a/<agent>` | kagent's A2A endpoint for an entry agent (today `coordinator`), `/agents/llm-agents/<agent>` on the kagent controller | analysts' clients, the benchmark |
+| `/a2a/<agent>` | kagent's A2A endpoint for an entry agent (today `coordinator`), `/agents/gateway-llm/<agent>` on the kagent controller | analysts' clients, the benchmark |
 | `/v1/chat/completions`, `/v1/embeddings` | `qwen35-4b` InferencePool (through the endpoint picker), `qwen3-embedding` | agents, the RAG pipeline, `rag-api`, the benchmark |
 | `/v1/systemone` | `d3-edge`, the Jev decision model (agentgateway's `SystemOne` format), on its own route without the prompt guard | clients with a key, and the LLM route's request screen |
 | `/mcp/<server>` | MCP server `<server>` (`knowledge` → `rag-api` `/mcp`, `risk` → `risk-serving` `/mcp`) | agents, kagent's tool discovery |
@@ -27,17 +27,17 @@ The shared kagent model configuration sends model calls to the gateway’s `/v1`
 
 | Control | Setting | Why |
 |---|---|---|
-| API key per client | `apiKeyAuthentication: Strict` on every route; one key per client (`agents`, `benchmark`, `ragingest`, `ragapi`) from Doppler, labelled for the gateway's key store. A2A, model and REST routes take it as a bearer token, MCP routes as `x-api-key` | Every call is attributable to a client, and one client's key can be rotated without touching others |
+| Workload token per client | Gateway JWT policy on every route, with audience `llm-gateway`; the token's subject names the client, which the allow-list and rate limits key on. Kubelet rotates each projected token. Public REST hosts keep one API key per client | Every call is attributable to a client, and one client's limits or access can change without touching others |
 | Rate limit per client | 120 requests per minute with a burst of 20, keyed on `apiKey.client`, on the A2A, LLM, MCP and REST routes; a token budget of 60 000 tokens per minute on the LLM route | A runaway agent or script exhausts its own budget, not the GPU |
 | Request screen and PII masking | Mask request/response PII; reject actions/jailbreaks with 403 when the decision model probability reaches 0.5 | Agents are read-only, and the model never sees full card numbers |
-| Mesh authorization | Istio ambient `AuthorizationPolicy`: only the gateway (and the endpoint picker, benchmark and metrics agent where needed) may reach vLLM, `rag-api` and `risk-serving`; only listed identities may reach the gateway | A pod that skips the gateway is refused at the connection, before any key check |
-| Agent egress | Agents run in Substrate actors outside the mesh; their only way out is Substrate's egress gateway, which injects the agents' key and is admitted by its own identity | Credentials stay outside the actor; the egress gateway injects them from Secrets |
+| Mesh authorization | Istio ambient `AuthorizationPolicy`: only the gateway (and the endpoint picker, benchmark and metrics agent where needed) may reach vLLM, `rag-api` and `risk-serving`; the gateway's screen port admits only the gateway's identity | A pod that skips the gateway is refused at the connection, before any key check |
+| Agent egress | Agents run in Substrate actors in `gateway-agents`, which is outside the mesh (`dataplane-mode: none`), as are the kagent controller and Substrate's egress gateway. The egress gateway is their only way out and injects the agents' key from Secrets | Credentials stay outside the actor; the gateway checks the caller's JWT or key on each route |
 
-Gateway clients admitted by identity: Substrate's egress gateway (agents), `rag-api`, the RAG workflow (`data/rag-pipeline`), the kagent controller (MCP tool discovery) and the benchmark.
+Gateway clients admitted by identity: `rag-api`, the RAG workflow (`gateway-llm/rag-pipeline`) and the benchmark. Substrate's egress gateway and the kagent controller (MCP tool discovery) have no mesh identity at the gateway, so the route's JWT or key check is their control.
 
 ## Jev policy
 
-Agents are read-only and hold no tool that changes anything, so the screen is an early refusal, not the only control. The LLM route’s prompt guard, decision route and screen policy are in [`gateway.yaml`](../../infra/charts/llm-platform/templates/gateway.yaml), configured by `gateway.screening` and `gateway.piiPatterns`.
+Agents are read-only and hold no tool that changes anything, so the screen is an early refusal, not the only control. The LLM route’s prompt guard, decision route and screen policy are in [`gateway.yaml`](https://github.com/phuchoang2603/talos-proxmox/tree/main/apps/components/llm-gateway), configured by `gateway.screening` and `gateway.piiPatterns`.
 
 ### Order on the LLM route
 
