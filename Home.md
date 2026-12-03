@@ -12,7 +12,7 @@ The marketplace owns buyers, sellers, orders and inventory. The gateway owns che
 
 ## Data problems
 
-The source combines a hot merchant receiving roughly half of purchases with millions of customer, card and device identities. It includes about 2% duplicate exports and a v2→v3 schema change that adds fraud-assessment fields. Live traffic adds late arrivals and Kafka redelivery. Chargebacks arrive 7–21 days after successful fraudulent attempts, so features and labels must be joined using their availability times. [Offline processing](data/offline) and [streaming/replay](data/online) handle these cases.
+The source combines a hot merchant receiving roughly half of purchases with millions of customer, card and device identities. It includes about 2% duplicate exports and a v2→v3 schema change that adds fraud-assessment fields. Live traffic adds late arrivals and Kafka redelivery. Chargebacks arrive 7–21 days after successful fraudulent attempts, so features and labels must be joined using their availability times. [Offline processing](data/offline) and [streaming and backfill](data/online) handle these cases.
 
 ## Schema
 
@@ -22,7 +22,7 @@ The source combines a hot merchant receiving roughly half of purchases with mill
 | Attempt | `(integration_id, payment_id, attempt_id)` | Customer, merchant, amount, device, network and payment-method context |
 | Event | `event_id`; linked to a payment and, where applicable, an attempt | Versioned lifecycle observations |
 | Fraud label | Linked attempt and label source | Fraud outcome with separate availability time |
-| Feature snapshot | Integration, customer or payment-method key, timestamp | Daily and streaming history used for scoring |
+| Feature snapshot | Integration, customer or payment-method key, job-clock anchor | Event-time history used for scoring |
 
 Wire schemas: [payments](../contracts/payments/v1) · [fraud](../contracts/fraud/v1). Data contracts: [events](data/products/historical-payments/historical-payments-payment-events) · [labels](data/products/historical-payments/historical-payments-fraud-labels). Physical tables and relationships: [storage schemas](data/storage#schemas-and-naming).
 
@@ -41,8 +41,8 @@ Wire schemas: [payments](../contracts/payments/v1) · [fraud](../contracts/fraud
 | Kafka, Debezium | Outbox CDC, internal event transport | Topics | Deployed |
 | Historical generator | Python; per-day synthetic history to object storage | Immutable datasets v18 (dev), v19 (prod) | Deployed |
 | Live simulator | Python; current-time gateway traffic and labels | None | Not deployed; its chart is removed |
-| Data pipelines (DP1, `dp-pipeline`) | Spark on the Spark Operator: Bronze, then Silver, Gold features and ClickHouse marts; checks and lineage in OpenMetadata | Iceberg tables, ClickHouse marts, run reports | Recorded on prod (v19 backfill); prod is retired |
-| Flink streaming features, Feast writer and server | Python; window features to Redis and `gold.feat_stream_*`, stream history replay, materialization | Checkpoints, Feast Redis, stream tables | Evidence on dev; prod is retired |
+| Data pipelines (DP1, `dp-pipeline`) | Spark on the Spark Operator: Bronze, then Silver, Gold dimensions and labels and ClickHouse marts; checks and lineage in OpenMetadata | Iceberg tables, ClickHouse marts, run reports | Recorded on prod (v19 backfill); prod is retired |
+| Flink streaming features, Feast writer and server | Java Flink job; event-time windows, the feature journal to Kafka and `gold.feat_*_stream`, bounded backfill; Python online writer and Feast materialization | Checkpoints, Feast Redis, stream tables | Evidence on dev for the replaced v2 job; v3 rebuild in progress; prod is retired |
 | Training and model serving | Kubeflow Pipelines, Katib, Trainer, Model Registry, Triton on the GPU ([training](ml/training), [pipeline](ml/pipeline), [drift](ml/drift), [serving](ml/serving)) | Training-set versions, registered models | Evidence on dev, including drift and A/B, from builds that registered v1 to v5; prod is retired. The current dev build serves a retrained v1 |
 | LLM and agent platform | vLLM on KServe, agentgateway, kagent agents on Agent Substrate, RAG pipeline and knowledge API ([LLM agents](llm/agents)) | Feast pgvector and Iceberg knowledge chunks, Langfuse | Evidence on dev; prod is retired |
 
@@ -123,7 +123,7 @@ Open work is planned in [OpenSpec changes](../openspec/changes); finished change
 | Offline generator | Skew, schema evolution, duplicates; ≥ 100 GB stored for Bronze ingestion | [Offline data](data/offline) | Done (v19: 133.5 GB) |
 | Online generator | Late arrivals and streaming duplicates | [Online data](data/online) | Done |
 | Spark jobs | Baseline, skew, schema evolution, duplicates, integrated into pipelines | [Offline data](data/offline) | Done: AWS v19 run; skew timings, deduplication and schema-evolution comparisons on GCP, 2026-11-04 |
-| Flink jobs | Baseline, late arrivals, duplicates, windows, dead-letter topic; output ends at the feature journal topic | [Online data](data/online) | Done: local correctness, dev recovery, and a runtime check with a too-late input, a duplicate and late attempts |
+| Flink jobs | Baseline, late arrivals, duplicates, windows, dead-letter topic; output ends at the feature journal topic | [Online data](data/online) | In progress: the event-time v3 job, with 7- and 30-day windows and the Iceberg journal, is being built under the unify-fraud-feature-pipeline change; the recorded local correctness, dev recovery, too-late and late-attempt checks are from the v2 job |
 | Storage | Lakehouse compaction, partitioning, Z-order; ClickHouse warehouse indexing (`ORDER BY`, skip indexes) | [Storage](data/storage) | Done on v19: partitioning, write order, mart codecs and `EXPLAIN`; a Z-order run showed no file skipping at one file per day |
 | Orchestration | DP1 (raw → Bronze), then `dp-pipeline`: Silver, then Gold and the marts side by side, each layer with ingest, validate and publish stages; unchanged stages skipped | [Orchestration and governance](data/orchestration-governance) | Recorded AWS backfill 2025-10-29 to 2026-10-28 completed |
 | Incremental curation | Silver and Gold take a day range and overwrite only those days, so the daily run and a backfill are the same job; CI checks daily runs against one backfill for both | [Offline data](data/offline) | Verified in recorded AWS monthly backfill |
@@ -134,7 +134,7 @@ Open work is planned in [OpenSpec changes](../openspec/changes); finished change
 
 | Area | Capability | Page | Status |
 |---|---|---|---|
-| Feature store | Streaming features to online and offline stores, incremental materialization, TTL | [Feature store](ml/feature-store) | Done: prod materialize pipeline, stream writers, TTL and live Flink job recorded |
+| Feature store | Streaming features to online and offline stores, incremental materialization, TTL | [Feature store](ml/feature-store) | In progress: the v3 rebuild has the Flink job write the offline journal and one incremental materialization path; the recorded prod materialize, stream writer and live Flink job evidence is from the v2 pipeline |
 | Generator | Data drift and a label table joinable with features | [Offline data](data/offline) | Labels done; the live simulator takes drift steps, shown on dev ([drift](ml/drift#signal)) |
 | Model | Notebook baseline from the offline store, training pipeline, single-GPU training | [Training](ml/training#notebook), [pipeline](ml/pipeline#training-pipeline) | Done on dev |
 | Versioning | Model registry and incremental data versions | [Training](ml/training#versions) | Done on dev; incremental rebuild pending |
@@ -168,7 +168,7 @@ Tools and techniques beyond the course, by rubric sheet.
 | Rubric sheet | Idea | Result |
 |---|---|---|
 | Data platform | [Write–audit–publish](data/write-audit-publish): candidate Iceberg snapshots on an audit branch, checked in ClickHouse, then published together through the catalog | GCP backfill: 15 of 15 tasks, checks before each publication |
-| Data platform | [Cluster Autoscaler for batch and streaming](data/cluster-autoscaler): generator shards, Spark executors and Flink TaskManagers on a Spot group that grows from zero for Pending pods and drains when idle | Spot 0 → 4 → 0 nodes around a generator run; v19 generator (133.5 GB), October backfill and the 23-unit history replay on Spot nodes |
+| Data platform | [Cluster Autoscaler for batch and streaming](data/cluster-autoscaler): generator shards, Spark executors and Flink TaskManagers on a Spot group that grows from zero for Pending pods and drains when idle | Spot 0 → 4 → 0 nodes around a generator run; v19 generator (133.5 GB) and October backfill on Spot nodes |
 | ML platform | [NVIDIA DRA GPU sharing](ml/nvidia-dra): resource claims put three vLLM servers on one card, and Triton with its training jobs on another | Triton Ready while a TrainJob finished on the same claim; three model servers reserving one claim |
 | ML platform | [Analysis-gated promotion](ml/analysis-gated-promotion): the checkout canary and the model challenger move traffic only after live-metric analysis passes | Prod: faulty Edge build rejected, retry promoted; dev: two model promotions aborted, the third promoted v4 |
 | LLM and agents | [Gateway and Jev policy](llm/gateway-and-jev-policy): one agentgateway for models, tools and APIs, with keys, limits, PII masking and screening by a decision model | Route, key, limit and screening checks on dev |

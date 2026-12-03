@@ -6,10 +6,10 @@ Everything measured below ran on dev (RTX 5060 Ti of `dev-server1`) against trai
 
 ## Training data
 
-- One row is one scored payment attempt. The rows, labels and request fields come from `fraud_feast.training.entity_rows`, and the features from `get_historical_features` over the `payment_risk_v1` feature service ([feature store](feature-store.md)). Training code computes no feature, label or entity.
+- One row is one scored payment attempt. The rows, labels and request fields come from `fraud_feast.training.entity_rows`, and the features from `get_historical_features` over the `payment_risk_v2` feature service ([feature store](feature-store.md)). Training code computes no feature, label or entity.
 - The target is simulation truth (`is_fraud`), treated as real for this project and available at the attempt time, so the splits need no maturity gaps. A real deployment would see delayed, partial chargebacks, and its metrics would be lower.
 - The dataset step runs Feast in local Spark inside one pipeline pod, in 4-day chunks on prod and 16-day chunks on dev, at most four at a time on prod and one on dev, one day of entity rows per Feast call. Each day is appended to staging before the next is read; a retry clears and rebuilds its chunk. The completed chunks are merged into the examples table in one commit. Prod staging and assembly use a 6 GiB JVM heap inside a 10 GB pod to fit the 16 GiB Spot workers and leave room for Python and Arrow. It keeps every positive and the negatives whose stable hash bucket of the attempt key is below 100 of 1000, stores the bucket on the row, and weights negatives by the inverse rate.
-- Output is one Iceberg v2 merge-on-read table, `lake.ml.payment_risk_v1_examples`. Each run is one `MERGE` that stores only inserted and deleted rows, so every version is readable by its snapshot ID. The snapshot records the snapshot IDs of `label_attempt`, `silver.attempts`, `silver.payment_events`, the daily tables and the stream tables, the window, the cutoff, the sampling rate, the feature service and its ordered feature list. A build fails if any of those tables moved while it ran, or if the stream history does not cover the window.
+- Output is one Iceberg v2 merge-on-read table, `lake.ml.payment_risk_v2_examples`. Each run is one `MERGE` that stores only inserted and deleted rows, so every version is readable by its snapshot ID. The snapshot records the snapshot IDs of `label_attempt`, `silver.attempts`, `silver.payment_events` and the feature journal tables, the window, the cutoff, the sampling rate, the feature service and its ordered feature list. A build fails if any of those tables moved while it ran, or if the feature journal does not cover the window.
 - Class imbalance makes accuracy alone unsuitable; report precision, recall and PR-AUC.
 
 ## Windows
@@ -20,7 +20,7 @@ Everything measured below ran on dev (RTX 5060 Ti of `dev-server1`) against trai
 | validation | 2026-10-01..2026-10-14 |
 | test | 2026-10-15..2026-10-28 |
 
-These are the windows for a first run on a full replay. A later run rolls them: contiguous test, validation and train windows of 14, 14 and 56 days ending on the start date minus one day, or on the latest earlier day for which every day of the three windows has rows in the stream tables (`risk_model.windows.rolling`, `latest_covered`), so a gap between replayed and live history is never spanned. Passing all four of `train`, `validation`, `test` and `cutoff` overrides the rule. `WindowSplitter` rejects overlapping, gapped or misordered windows, and rows outside every window.
+These are the windows for a first run on a full replay. A later run rolls them: contiguous test, validation and train windows of 14, 14 and 56 days ending on the start date minus one day or the day of the last labelled attempt, whichever is earlier, or on the latest earlier day for which every day of the three windows has rows in the stream tables (`risk_model.windows.rolling`, `labelled_end`, `latest_covered`). The label bound keeps the windows off the journal's last 30 days, which hold only window-expiry rows, and the coverage rule never spans a gap between replayed and live history. Passing all four of `train`, `validation`, `test` and `cutoff` overrides the rule. `WindowSplitter` rejects overlapping, gapped or misordered windows, and rows outside every window.
 
 ## Notebook
 
